@@ -123,6 +123,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - uses: sbt/setup-sbt@v1
+      - name: Package the Web Scala sources
+        working-directory: code/WebApp/scala
+        run: sbt package
       - run: npm ci
         working-directory: code/WebApp/web
       - name: Validate JavaScript entry points
