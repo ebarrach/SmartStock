@@ -18,8 +18,8 @@ jobs:
 
       - name: Reject empty PDF placeholders
         run: |
-          test -s doc/UserGuide/PDF/UserGuide.pdf
-          test -s doc/ProgrammerGuide/PDF/ProgrammerGuide.pdf
+          test -s doc/UserGuide/PDF/UserGuideEn.pdf
+          test -s doc/ProgrammerGuide/PDF/ProgrammerGuideEn.pdf
 
       - name: Upload UserGuide & ProgrammerGuide PDFs
         # File presence alone is not proof of usable documentation.
@@ -27,6 +27,6 @@ jobs:
         with:
           name: guides-pdf
           path: |
-            doc/UserGuide/PDF/UserGuide.pdf
-            doc/ProgrammerGuide/PDF/ProgrammerGuide.pdf
+            doc/UserGuide/PDF/UserGuideEn.pdf
+            doc/ProgrammerGuide/PDF/ProgrammerGuideEn.pdf
           if-no-files-found: error

@@ -8,7 +8,7 @@ SmartStock is a connected medication cabinet developed at the **University of Na
 [![Qodana — Code Quality](https://github.com/ebarrach/SmartStock/actions/workflows/qodana_code_quality.yml/badge.svg?branch=develop)](https://github.com/ebarrach/SmartStock/actions/workflows/qodana_code_quality.yml)
 [![Docs — PDF Guides](https://github.com/ebarrach/SmartStock/actions/workflows/docs.yml/badge.svg)](https://github.com/ebarrach/SmartStock/actions/workflows/docs.yml)
 
-[GitHub Actions](https://github.com/ebarrach/SmartStock/actions) · [Android README](code/Apk/README.md) · [Standalone WebApp README](code/WebApp/README.md) · [Programmer Guide](doc/ProgrammerGuide/PDF/ProgrammerGuide.pdf) · [User Guide](doc/UserGuide/PDF/UserGuide.pdf)
+[GitHub Actions](https://github.com/ebarrach/SmartStock/actions) · [Android README](code/Apk/README.md) · [Standalone WebApp README](code/WebApp/README.md) · [Programmer Guide](doc/ProgrammerGuide/PDF/ProgrammerGuideEn.pdf) · [User Guide](doc/UserGuide/PDF/UserGuideEn.pdf)
 
 > **CI note:** Status badges report GitHub Actions results, not physical hardware validation. The PDF workflow runs on manual dispatch; no automatic documentation deployment is claimed.
 
@@ -23,8 +23,8 @@ SmartStock is a connected medication cabinet developed at the **University of Na
 
 ## Official documentation
 
-- [User Guide (PDF)](doc/UserGuide/PDF/UserGuide.pdf)
-- [Programmer Guide (PDF)](doc/ProgrammerGuide/PDF/ProgrammerGuide.pdf)
+- [User Guide (PDF)](doc/UserGuide/PDF/UserGuideEn.pdf)
+- [Programmer Guide (PDF)](doc/ProgrammerGuide/PDF/ProgrammerGuideEn.pdf)
 - [Quick start and deployment](method/DEMARRAGE.md)
 - [Android application README](code/Apk/README.md)
 - [Web application README](code/WebApp/README.md)
