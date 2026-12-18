@@ -44,7 +44,7 @@ java -jar ../../carnet-de-bord/smartstock-analysis-candidate.jar --demo
 
 Choisir un port libre et un dossier distinct pour chaque instance. Aucun réensemencement au redémarrage. Ne jamais partager le stockage entre deux processus. `--demo` autorise le profil d’exemple ; pour le réel utiliser un dossier Real distinct avec `SMARTSTOCK_DATA_DIR`. Ne pas remplacer le JAR d’un service en cours.
 
-Pour tester le candidat sur PC, depuis `code/mobile-app/` :
+Pour tester le candidat sur PC, depuis `code/Apk/` :
 
 ```powershell
 $env:SMARTSTOCK_API_PROXY_TARGET='http://127.0.0.1:18099'
@@ -58,7 +58,7 @@ Graphiques : tableau de bord ou détail produit → produit, 3/6/12 mois, série
 ## 2. Mobile — Node ≥ 22.12, npm, SDK Android
 
 ```powershell
-cd code/mobile-app
+cd code/Apk
 npm ci
 npm start
 ```
@@ -73,7 +73,7 @@ Metro utilise **8082**, l’API **8081** : les deux services peuvent tourner ens
 
 ### Version PC / tablette dans le navigateur
 
-Depuis `code/mobile-app/` :
+Depuis `code/Apk/` :
 
 ```powershell
 npm run web
@@ -93,7 +93,7 @@ L’adresse API dans l’application devient `http://127.0.0.1:8081`.
 Sur réseau Wi-Fi, utiliser l’adresse HTTPS accessible du poste/Pi ; le bind
 loopback par défaut ne permet pas un accès direct depuis un autre appareil.
 
-Dans `code/mobile-app/app.json`, définir `apiBaseUrl` puis relancer l’application :
+Dans `code/Apk/app.json`, définir `apiBaseUrl` puis relancer l’application :
 
 | Mode | Valeur |
 | --- | --- |
@@ -103,7 +103,7 @@ Dans `code/mobile-app/app.json`, définir `apiBaseUrl` puis relancer l’applica
 
 Le transport HTTP de développement dépend de la configuration native Android.
 Mode API : actualisation toutes les 5 s, bouton **Actualiser**, erreur visible et **Réessayer**.
-iOS : macOS, Xcode et CocoaPods requis ; voir [mobile](../code/mobile-app/README.md).
+iOS : macOS, Xcode et CocoaPods requis ; voir [mobile](../code/Apk/README.md).
 
 ## 3. Passerelle — Python 3
 
@@ -129,7 +129,7 @@ Dans `code/smartstock-agent/` :
 sbt scalafmtCheckAll test assembly
 ```
 
-Dans `code/mobile-app/` :
+Dans `code/Apk/` :
 
 ```powershell
 npm run format:check
@@ -175,7 +175,7 @@ $env:ANDROID_HOME='C:/Users/esteb/AppData/Local/Android/Sdk'
 
 Le script demande les deux mots de passe par saisie masquée, les transmet au processus Gradle sans argument de ligne de commande et les retire ensuite. Ne pas activer de logs Gradle `--debug` ni de transcription du terminal pour la signature.
 
-APK signé : `code/mobile-app/android/app/build/outputs/apk/release/app-release.apk`. Les IPv4 privées et loopback sont configurables sans reconstruction. Le client refuse HTTP public ; HTTPS conserve ses contrôles habituels. `-LocalHttpHost` n’est plus nécessaire.
+APK signé : `code/Apk/android/app/build/outputs/apk/release/app-release.apk`. Les IPv4 privées et loopback sont configurables sans reconstruction. Le client refuse HTTP public ; HTTPS conserve ses contrôles habituels. `-LocalHttpHost` n’est plus nécessaire.
 
 ### Backend Windows — deux stockages distincts
 
@@ -211,8 +211,8 @@ Ne pas modifier le pare-feu global, le profil réseau ou le routeur automatiquem
 
 ```powershell
 # Vérifier la signature, avec le SDK Android installé
-& "$env:ANDROID_HOME/build-tools/36.0.0/apksigner.bat" verify --print-certs code/mobile-app/android/app/build/outputs/apk/release/app-release.apk
-adb install -r code/mobile-app/android/app/build/outputs/apk/release/app-release.apk
+& "$env:ANDROID_HOME/build-tools/36.0.0/apksigner.bat" verify --print-certs code/Apk/android/app/build/outputs/apk/release/app-release.apk
+adb install -r code/Apk/android/app/build/outputs/apk/release/app-release.apk
 ```
 
 **Si l’application installée est signée debug**, Android refusera sa mise à jour par la nouvelle clé (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`). Ne pas désinstaller ni effacer les données automatiquement. Relever la connexion et sauvegarder les données locales nécessaires via Android Studio Device Explorer pour l’application debug avant toute décision. L’inventaire et son historique sont sur le backend ; ne pas supprimer ses fichiers. `allowBackup=false` : ne pas compter sur une restauration automatique Android. Une migration avec désinstallation nécessite une action explicite de l’utilisateur. Aucune vérification Google Play n’a été effectuée : aucune publication envisagée ici.

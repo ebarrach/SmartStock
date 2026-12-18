@@ -24,8 +24,29 @@ class HistoricalSerialSpec extends ScalaTestWithActorTestKit with AnyWordSpecLik
   )
   private val initial =
     Inventory(products = Vector(Product("p", "P", "GTIN", 10, 1)), batches = Vector(batch))
+
+  /** Generates a unique command identity for the historical-serial tests.
+    * @return
+    *   A random UUID string.
+    */
   private def id = UUID.randomUUID().toString
+
+  /** Constructs the test withdrawal for the historical unit.
+    * @return
+    *   Stock adjustment for serial S1 in the legacy lot.
+    */
   private def withdrawal = AdjustStock("old-id", -1, kind = "consumption", serial = Some("S1"))
+
+  /** Executes a history test mutation with the requested command identity.
+    * @param state
+    *   Inventory state under test.
+    * @param op
+    *   Requested stock operation.
+    * @param key
+    *   Receipt identity used to exercise idempotence.
+    * @return
+    *   Inventory update or diagnostic rejection.
+    */
   private def run(
       state: Inventory,
       op: InventoryOperation,
@@ -103,7 +124,17 @@ class HistoricalSerialSpec extends ScalaTestWithActorTestKit with AnyWordSpecLik
       disk.save(initial)
       var fail = true
       val store = new InventoryStore {
+
+        /** Reads the serial fixture from its temporary disk store.
+          * @return
+          *   Snapshot currently on disk.
+          */
         def load(): Inventory = disk.load()
+
+        /** Writes the fixture unless a test-injected write failure is active.
+          * @param state
+          *   Inventory snapshot the actor is trying to persist.
+          */
         def save(state: Inventory): Unit = {
           if (fail && state.movements.nonEmpty)
             throw new java.io.IOException("injected write failure")

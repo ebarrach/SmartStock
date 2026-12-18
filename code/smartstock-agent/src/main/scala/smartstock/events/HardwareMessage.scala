@@ -14,13 +14,33 @@ object HardwareMessage {
   final case class Door(state: String) extends Observation
   final case class Status(name: String, status: String) extends Observation
 
+  /** Parses a legacy MQTT payload into a typed hardware observation.
+    * @param payload
+    *   Raw JSON supplied by a hardware producer.
+    * @return
+    *   Validated observation or a parse error.
+    */
   def parse(payload: String): Either[String, Observation] = Try {
     val root = payload.parseJson.asJsObject
     val data = root.fields.get("data").collect { case o: JsObject => o }.getOrElse(root)
+
+    /** Extracts a required JSON text field.
+      * @param key
+      *   Payload field to read.
+      * @return
+      *   The decoded string field.
+      */
     def string(key: String): String = data.fields(key) match {
       case JsString(s) => s
       case _           => throw new IllegalArgumentException(s"$key doit etre une chaine")
     }
+
+    /** Extracts a required JSON numeric field.
+      * @param key
+      *   Payload field to read.
+      * @return
+      *   The decoded decimal value.
+      */
     def number(key: String): BigDecimal = data.fields(key) match {
       case JsNumber(n) => n
       case _           => throw new IllegalArgumentException(s"$key doit etre numerique")

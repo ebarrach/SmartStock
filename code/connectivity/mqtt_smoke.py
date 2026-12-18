@@ -20,9 +20,24 @@ sys.path.insert(0,str(root/'code/raspberry'))
 from correlated_capture import envelopes
 base=f'http://127.0.0.1:{args.api_port}/api/v1'
 def request(path,body=None):
+    """Reads or submits an API payload against the isolated MQTT test service.
+
+    Args:
+        path (str): Route relative to the test API.
+        body (dict or None): Optional JSON payload.
+
+    Returns:
+        dict: Decoded response body.
+    """
     headers={'Content-Type':'application/json','X-Command-Id':str(uuid4())}
     with urlopen(Request(base+path,data=None if body is None else json.dumps(body).encode(),headers=headers),timeout=5) as r:return json.load(r)
 def wait(check,seconds=30):
+    """Polls for an expected integration result and fails at the deadline.
+
+    Args:
+        check (Callable): Predicate evaluated on each attempt.
+        seconds (float): Maximum time to wait.
+    """
     end=time.time()+seconds
     while time.time()<end:
         try:
@@ -31,6 +46,11 @@ def wait(check,seconds=30):
         time.sleep(.25)
     raise AssertionError('Condition timeout')
 def stop(p):
+    """Stops a test process, forcing termination if graceful shutdown times out.
+
+    Args:
+        p (subprocess.Popen or None): Process owned by the test.
+    """
     if p and p.poll() is None:
         p.terminate()
         try:p.wait(10)
@@ -43,15 +63,31 @@ for port in (args.mqtt_port,args.api_port):
     with socket.socket() as s:s.bind(('127.0.0.1',port))
 logs=[];broker=agent=None;client=None
 def spawn_broker():
+    """Launches the local test broker with its own log file.
+
+    Returns:
+        subprocess.Popen: Running broker process.
+    """
     log=open(artifacts/'broker.log','a');logs.append(log)
     return subprocess.Popen([sys.executable,str(root/'code/connectivity/mqtt_test_broker.py')],env=env,stdout=log,stderr=log)
 try:
     def broker_ready():
+        """Probes the configured broker port over TCP.
+
+        Returns:
+            bool: True if the connection opens.
+        """
         with socket.create_connection(('127.0.0.1',args.mqtt_port),timeout=1):return True
     log=open(artifacts/'agent.log','w');logs.append(log)
     agent=subprocess.Popen([args.java,'-jar',str(args.jar),'--demo'],cwd=root/'code/smartstock-agent',env=env,stdout=log,stderr=log)
     wait(lambda:agent.poll() is None and request('/health')['simulated'])
-    def status():return [r for r in request('/readings') if r['source']=='mqtt-broker'][-1]['value']
+    def status():
+        """Reads the latest persisted broker connection indicator.
+
+        Returns:
+            float: Most recent broker status value.
+        """
+        return [r for r in request('/readings') if r['source']=='mqtt-broker'][-1]['value']
     wait(lambda:status()==0)
     broker=spawn_broker();wait(broker_ready);wait(lambda:status()==1)
     connected=threading.Event()
@@ -61,6 +97,11 @@ try:
     client.connect('127.0.0.1',args.mqtt_port);client.loop_start();assert connected.wait(10)
     time.sleep(2)
     def send(payload):
+        """Publishes a fixture payload and waits for MQTT acknowledgement.
+
+        Args:
+            payload (dict): Hardware or event envelope fixture.
+        """
         client.publish('smartstock/events',json.dumps(payload),qos=1).wait_for_publish(5)
     source='mqtt-test-'+uuid4().hex[:8]
     timestamp=datetime.now(timezone.utc).isoformat()
@@ -80,6 +121,12 @@ try:
     assert sum(r['kind']=='weight.delta.raw' and r['source']==source for r in request('/readings'))==1
     from datetime import timedelta
     def hardware(sensor,**fields):
+        """Builds and publishes a dated legacy observation.
+
+        Args:
+            sensor (str): Legacy sensor discriminator.
+            **fields: Sensor-specific event fields.
+        """
         send(dict(sensor=sensor,source=source,id=str(uuid4()),timestamp=datetime.now(timezone.utc).isoformat(),**fields))
     hardware('sensor_status',name='temperature',status='disconnected')
     wait(lambda:any(a['code']=='sensor_failure' and a['subjectId']==source+'-temperature' for a in request('/alerts')))
@@ -102,12 +149,23 @@ try:
                         'lotCode':'LOT','serialInventoryStatus':'historical-uninventoried','traceabilityNote':'Synthetic historical fixture, no initial serial census'})
     sequence=0
     def operation(serial=None):
+        """Publishes a scan and calibrated weight capture with one operation identity.
+
+        Args:
+            serial (str or None): Serial of the unit, generated when omitted.
+        """
         op=str(uuid4()) # Software fixture, not a physical arming test.
         scan=dict(id=str(uuid4()),operationId=op,gtin=gtin,lot='LOT',serial=serial or uuid4().hex[:20],expiration='2027-12-31',timestamp=datetime.now(timezone.utc).isoformat())
         weight=dict(captureId=str(uuid4()),operationId=op,sensor='weight',event='exit',unit='raw',delta=-1000,source='simulated-mkr')
         calibration=dict(gramsPerRaw=.01,offsetGrams=0,deviceSource='simulated-mkr') # Synthetic test only.
         return envelopes(op,scan,weight,calibration,batch,datetime.now(timezone.utc).isoformat(),request('/snapshot'))
-    def quantity():return next(b['quantity'] for b in request('/snapshot')['batches'] if b['id']==batch)
+    def quantity():
+        """Reads the quantity of the test batch from the API.
+
+        Returns:
+            int: Persisted quantity reported by the inventory.
+        """
+        return next(b['quantity'] for b in request('/snapshot')['batches'] if b['id']==batch)
     first=operation()
     for item in first:send(item)
     wait(lambda:quantity()==39)

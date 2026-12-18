@@ -1,0 +1,33 @@
+{
+  "dailyMeasures": [],
+  "readings": [],
+  "sensorInputs": [{
+    "batchId": "lot-5225faa2-177d-4ae2-b25f-61ae051179c5",
+    "id": "5fe0dabe-c1a3-4832-98a8-78a900126f0f",
+    "kind": "datamatrix.detected",
+    "operationId": "6f684bd6-adcf-43cc-976d-40ffdc20e383",
+    "receivedAt": 1797609677705,
+    "sequence": 1,
+    "source": "capture-6f684bd6adcf43cc976d40ffdc20e383",
+    "value": {
+      "code": "05099151913081",
+      "expiration": "2028-03-31",
+      "lot": "76960PC",
+      "serial": "1A4GHXW6R7"
+    }
+  }, {
+    "batchId": "lot-5225faa2-177d-4ae2-b25f-61ae051179c5",
+    "id": "5018d68c-8fcf-4f95-a7fe-7d4956fa4b51",
+    "kind": "datamatrix.detected",
+    "operationId": "0d9067ea-e489-4dd2-b2f5-489569888326",
+    "receivedAt": 1797609702074,
+    "sequence": 1,
+    "source": "capture-0d9067eae4894dd2b2f5489569888326",
+    "value": {
+      "code": "05099151913081",
+      "expiration": "2028-03-31",
+      "lot": "76960PC",
+      "serial": "1A4GHXW6R7"
+    }
+  }]
+}

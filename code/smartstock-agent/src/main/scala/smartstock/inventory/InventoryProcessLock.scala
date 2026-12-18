@@ -5,6 +5,15 @@ import java.nio.file.{Files, Path, StandardOpenOption}
 
 /** Held for the full service lifetime, including catalogue reconciliation. */
 object InventoryProcessLock {
+
+  /** Acquires a process-wide filesystem lock for the duration of a storage operation.
+    * @param path
+    *   Storage path whose sibling lock file identifies the process lock.
+    * @param run
+    *   Callback given the canonical storage pathname.
+    * @return
+    *   Result of the protected callback.
+    */
   def withLock[A](path: Path)(run: Path => A): A = {
     val absolute = path.toAbsolutePath.normalize()
     Files.createDirectories(absolute.getParent)

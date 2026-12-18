@@ -1,0 +1,11 @@
+\begin{tikzpicture}[ssBlock/.style={draw=black!75, rounded corners=2pt, fill=black!4, align=center, minimum width=2.75cm, minimum height=.83cm, font=\small}, ssEdge/.style={-{Stealth[length=2mm]}, semithick}, ssLink/.style={font=\footnotesize, fill=white, inner sep=1.6pt}]
+\node[ssBlock] (scan) at (-3.2,0) {DataMatrix detected};
+\node[ssBlock] (weight) at (3.2,0) {Weight change};
+\node[ssBlock] (match) at (0,-1.65) {Correlation};
+\node[ssBlock] (movement) at (-3.2,-3.55) {Single movement};
+\node[ssBlock] (wait) at (3.2,-3.55) {No movement};
+\draw[ssEdge] (scan) -- (match);
+\draw[ssEdge] (weight) -- (match);
+\draw[ssEdge] (match) -- node[ssLink, midway] {valid pair} (movement);
+\draw[ssEdge] (match) -- node[ssLink, midway] {observation alone} (wait);
+\end{tikzpicture}

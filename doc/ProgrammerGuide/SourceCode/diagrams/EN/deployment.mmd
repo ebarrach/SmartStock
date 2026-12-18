@@ -1,0 +1,10 @@
+flowchart TD
+    accTitle: Target deployment and service access
+    accDescr: The JAR is built on a workstation for deployment on the Raspberry Pi 3 Model B. The supplied unit listens on loopback. Dashed links still need acceptance testing.
+    dev["Development workstation"]
+    pi["Raspberry Pi 3B JAR / systemd"]
+    secure["Proposed local HTTPS termination"]
+    client["Phone local Wi-Fi"]
+    dev -.->|"JAR"| pi
+    secure -.->|"loopback"| pi
+    client -.->|"HTTPS"| secure

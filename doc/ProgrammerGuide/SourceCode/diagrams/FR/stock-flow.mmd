@@ -1,0 +1,12 @@
+flowchart TD
+    accTitle: Corrélation d’un mouvement de stock
+    accDescr: La confirmation exige des observations compatibles du même lot et de la même opération. Une observation isolée ne déclenche aucun mouvement.
+    scan["DataMatrix détecté"]
+    weight["Variation du poids"]
+    match["Corrélation"]
+    movement["Mouvement unique"]
+    wait["Aucun mouvement"]
+    scan --> match
+    weight --> match
+    match -->|"paire valide"| movement
+    match -->|"observation seule"| wait

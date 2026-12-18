@@ -1,0 +1,13 @@
+\begin{tikzpicture}[ssBlock/.style={draw=black!75, rounded corners=2pt, fill=black!4, align=center, minimum width=2.75cm, minimum height=.83cm, font=\small}, ssEdge/.style={-{Stealth[length=2mm]}, semithick}, ssLink/.style={font=\footnotesize, fill=white, inner sep=1.6pt}]
+\node[ssBlock] (app) at (-4.6,0) {React Native client};
+\node[ssBlock] (api) at (0,0) {HTTP service};
+\node[ssBlock] (gateway) at (4.6,0) {Python gateway};
+\node[ssBlock] (engine) at (0,-1.9) {Akka inventory};
+\node[ssBlock] (json) at (0,-3.8) {JSON inventory};
+\node[ssBlock] (sqlite) at (4.6,-1.9) {SQLite outbox};
+\draw[ssEdge] (app) -- node[ssLink, midway] {GET} (api);
+\draw[ssEdge] (gateway) -- node[ssLink, midway] {POST} (api);
+\draw[ssEdge] (api) -- (engine);
+\draw[ssEdge] (engine) -- (json);
+\draw[ssEdge] (gateway) -- (sqlite);
+\end{tikzpicture}

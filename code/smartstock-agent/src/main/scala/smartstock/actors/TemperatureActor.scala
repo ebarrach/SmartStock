@@ -57,8 +57,22 @@ object TemperatureActor {
       replyTo: ActorRef[TemperatureResult]
   ) extends Command
 
+  /** Starts the temperature actor with its default limits and healthy status.
+    * @return
+    *   The initial temperature behavior.
+    */
   def apply(): Behavior[Command] = {
 
+    /** Classifies temperature readings and handles sensor and limit updates.
+      * @param sensorWorking
+      *   Whether measurements can be processed.
+      * @param minTemperature
+      *   Lower temperature limit in degrees Celsius.
+      * @param maxTemperature
+      *   Upper temperature limit in degrees Celsius.
+      * @return
+      *   The handler for the current sensor status and limits.
+      */
     def behavior(
         sensorWorking: Boolean,
         minTemperature: Double,

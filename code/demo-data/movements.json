@@ -1,0 +1,14 @@
+[{
+  "batchId": "lot-5225faa2-177d-4ae2-b25f-61ae051179c5",
+  "delta": 1,
+  "eventId": "f7d3b57a-0aee-45b2-ad6b-b291ffda49db",
+  "id": "0effc74e-169d-4314-b39d-4a2f2c11a28a",
+  "initialPresenceUnknown": false,
+  "kind": "replenishment",
+  "occurredAt": "2026-12-18T16:07:27.676706700Z",
+  "productId": "gtin-05099151913081",
+  "quantityAfter": 1,
+  "reason": "test sans balance; scan=05099151913081/76960PC/1A4GHXW6R7; direction=entry; quantite=1; operation=f7d3b57a-0aee-45b2-ad6b-b291ffda49db",
+  "serial": "1A4GHXW6R7",
+  "source": "test-no-scale"
+}]

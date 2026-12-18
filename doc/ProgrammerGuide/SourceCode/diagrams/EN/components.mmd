@@ -1,0 +1,14 @@
+flowchart TD
+    accTitle: Software components and storage
+    accDescr: The client and gateway use the HTTP service. The JSON inventory and SQLite outbox have distinct roles.
+    app["React Native client"]
+    api["HTTP service"]
+    gateway["Python gateway"]
+    engine["Akka inventory"]
+    json["JSON inventory"]
+    sqlite["SQLite outbox"]
+    app -->|"GET"| api
+    gateway -->|"POST"| api
+    api --> engine
+    engine --> json
+    gateway --> sqlite

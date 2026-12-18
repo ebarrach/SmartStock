@@ -3,33 +3,58 @@ const fs = require("fs");
 const path = require("path");
 const { createRequire } = require("module");
 const sharp = createRequire(
-  path.resolve(__dirname, "../mobile-app/package.json")
+  path.resolve(__dirname, "../Apk/package.json")
 )("sharp");
 const root = path.resolve(__dirname, "../..");
-const res = path.join(root, "code/mobile-app/android/app/src/main/res");
-const store = path.join(root, "code/mobile-app/store");
+const res = path.join(root, "code/Apk/android/app/src/main/res");
+const store = path.join(root, "code/Apk/store");
 const source = path.join(
   root,
   "method/design/2026-11-10 – Smart Stock Medical Cabinet - Logo1 Without BG.png"
 );
 const preview = process.argv.includes("--preview");
+/**
+ * Writes a generated branding asset, creating its parent directory.
+ * @param {string} p - Destination path.
+ * @param {Buffer} data - Encoded asset data.
+ */
 const output = (p, data) => {
   fs.mkdirSync(path.dirname(p), { recursive: true });
   fs.writeFileSync(p, data);
 };
+/**
+ * Constructs the SVG mask for a rounded or circular icon.
+ * @param {number} size - Icon canvas width and height in pixels.
+ * @param {boolean} round - Whether to use a circle.
+ * @returns {Buffer} Encoded mask markup.
+ */
 const mask = (size, round) =>
   Buffer.from(
     `<svg width="${size}" height="${size}"><rect width="${size}" height="${size}" rx="${
       round ? size / 2 : size * 0.22
     }" fill="white"/></svg>`
   );
+/**
+ * Builds the gradient layer behind the Android icon.
+ * @param {number} size - Canvas width and height in pixels.
+ * @returns {Buffer} Encoded SVG background.
+ */
 const background = (size) =>
   Buffer.from(
     `<svg width="${size}" height="${size}"><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#eaf4ff"/><stop offset="1" stop-color="#cef3ec"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#bg)"/></svg>`
   );
+/**
+ * Generates Android icons and previews from the selected logo.
+ */
 async function main() {
   const before = fs.readFileSync(source);
   const logo = await sharp(before).trim({ threshold: 1 }).png().toBuffer();
+  /**
+   * Centers a fitted logo on a transparent adaptive-icon layer.
+   * @param {number} canvas - Canvas width and height in pixels.
+   * @param {number} fraction - Fraction of the canvas available for the artwork.
+   * @returns {Promise<Buffer>} The PNG foreground asset.
+   */
   async function foreground(canvas, fraction) {
     const image = await sharp(logo)
       .resize(Math.round(canvas * fraction), Math.round(canvas * fraction), {
@@ -49,6 +74,12 @@ async function main() {
       .png()
       .toBuffer();
   }
+  /**
+   * Composes and masks a legacy launcher icon.
+   * @param {number} size - Output dimensions in pixels.
+   * @param {boolean} round - Whether to apply a circular mask.
+   * @returns {Promise<Buffer>} Encoded PNG icon.
+   */
   async function icon(size, round = false) {
     const square = await sharp(background(size))
       .composite([{ input: await foreground(size, 0.66) }])

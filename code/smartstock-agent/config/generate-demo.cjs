@@ -1,11 +1,23 @@
 // Offline, deterministic fixture preparation; never used to calculate production recommendations.
 const fs=require('fs'),crypto=require('crypto'),path=require('path');
 const folder=__dirname,catalog=JSON.parse(fs.readFileSync(path.join(folder,'demo-catalog.json')));
+/**
+ * Derives a deterministic fixture UUID from a seed key.
+ * @param {string} key - Key distinguishing a demonstration record.
+ * @returns {string} Reproducible fixture UUID.
+ */
 const uuid=key=>{const h=crypto.createHash('sha256').update(key).digest('hex');return `${h.slice(0,8)}-${h.slice(8,12)}-4${h.slice(13,16)}-a${h.slice(17,20)}-${h.slice(20,32)}`;};
 const inventory={products:catalog.entries.map(e=>e.product),batches:[],movements:[],readings:[],receipts:{},sensorInputs:[],baselines:{},dataset:"demo"};
 catalog.entries.forEach((entry,i)=>{
  const batchId=i===0?'LOT-C':'DEMO-'+entry.product.id;let quantity=40;
  inventory.baselines[batchId]={quantity,recordedAt:'2026-05-01T00:00:00Z'};
+ /**
+  * Appends a dated demonstration movement and updates the generated quantity.
+  * @param {number} delta - Signed quantity change.
+  * @param {string} kind - Movement classification.
+  * @param {string} date - Fixture timestamp.
+  * @param {string} reason - Fixture explanation.
+  */
  const move=(delta,kind,date,reason)=>{quantity+=delta;const id=uuid(batchId+date+kind);inventory.movements.push({id,batchId,delta,quantityAfter:quantity,occurredAt:date,eventId:uuid(id),productId:entry.product.id,kind,source:'demo-fixture',reason});};
  for(let month=5;month<=11;month++)for(const day of [3,10,17,24]){
   if(month===11&&day>19)continue;

@@ -77,8 +77,20 @@ object BatchActor {
       replyTo: ActorRef[Vector[BatchMovement]]
   ) extends Command
 
+  /** Creates the batch actor with an empty map and history.
+    * @return
+    *   The initial batch behavior.
+    */
   def apply(): Behavior[Command] = {
 
+    /** Handles batch additions, removals and queries against immutable state.
+      * @param batches
+      *   Registered lots indexed by identifier.
+      * @param history
+      *   Recorded batch movements.
+      * @return
+      *   The batch command handler for the supplied state.
+      */
     def behavior(
         batches: Map[String, MedicationBatch],
         history: Vector[BatchMovement]

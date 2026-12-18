@@ -11,9 +11,28 @@ class InventorySpec extends ScalaTestWithActorTestKit with AnyWordSpecLike {
   val clock: Clock = Clock.fixed(Instant.parse("2026-10-29T00:00:00Z"), ZoneOffset.UTC)
   val product: Product = Product("compresses", "Compresses", "DM-1", 10, 5)
   val batch: Batch = Batch("LOT-C", product.id, "cabinet", 40, "2026-11-05")
+
+  /** Generates a unique operation identifier for the fixture.
+    * @return
+    *   A random UUID string.
+    */
   def id(): String = UUID.randomUUID().toString
+
+  /** Executes an operation expected to succeed in the inventory test.
+    * @param state
+    *   Inventory to update.
+    * @param op
+    *   Mutation under test.
+    * @return
+    *   Resulting inventory snapshot.
+    */
   def run(state: Inventory, op: InventoryOperation): Inventory =
     InventoryRules.execute(state, op, id(), clock).toOption.get
+
+  /** Registers the fixture product and batch in an empty inventory.
+    * @return
+    *   Test inventory with both objects registered.
+    */
   def seeded: Inventory = run(run(Inventory(), RegisterProduct(product)), RegisterBatch(batch))
 
   "InventoryRules" should {
@@ -151,7 +170,17 @@ class InventorySpec extends ScalaTestWithActorTestKit with AnyWordSpecLike {
     }
     "ne pas publier un stock modifie si le stockage echoue" in {
       val store = new InventoryStore {
+
+        /** Supplies seeded stock to the persistence failure test.
+          * @return
+          *   Initial fixture inventory.
+          */
         def load(): Inventory = seeded
+
+        /** Simulates a disk-full error during a stock write.
+          * @param state
+          *   Snapshot the actor attempted to save.
+          */
         def save(state: Inventory): Unit = throw new java.io.IOException("disk full")
       }
       val actor = spawn(InventoryActor(store, clock))

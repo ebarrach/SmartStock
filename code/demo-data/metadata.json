@@ -1,0 +1,10 @@
+{
+  "baselines": {
+    "lot-5225faa2-177d-4ae2-b25f-61ae051179c5": {
+      "quantity": 0,
+      "recordedAt": "2026-12-18T16:01:05.806267Z"
+    }
+  },
+  "dataset": "demo",
+  "schemaVersion": 1
+}

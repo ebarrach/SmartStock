@@ -3,11 +3,11 @@
 ## Ressources
 
 - Source retenue : `method/design/2026-11-10 – Smart Stock Medical Cabinet - Logo1 Without BG.png` (1 254 × 1 254, transparent). Le SVG fourni est une vectorisation à aplats moins fidèle aux dégradés ; les quatre originaux restent intacts.
-- Régénération depuis la racine, après `npm ci` dans `code/mobile-app` : `node code/tools/generate-android-branding.cjs --preview`.
-- Sorties Android : `code/mobile-app/android/app/src/main/res/`, cinq densités mdpi/hdpi/xhdpi/xxhdpi/xxxhdpi, icônes classiques/ronde, premier plan transparent et fond adaptatif séparé.
+- Régénération depuis la racine, après `npm ci` dans `code/Apk` : `node code/tools/generate-android-branding.cjs --preview`.
+- Sorties Android : `code/Apk/android/app/src/main/res/`, cinq densités mdpi/hdpi/xhdpi/xxhdpi/xxxhdpi, icônes classiques/ronde, premier plan transparent et fond adaptatif séparé.
 - Premier plan : canevas 108 dp, logo dans un carré de 46 dp, diagonale inférieure au cercle sûr de 66 dp. Aperçus cercle et carré arrondi dans `carnet-de-bord/branding/`. Les PNG classiques font 48/72/96/144/192 px.
 - SplashScreen AndroidX 1.2.0 : logo sur fond bleu pétrole `#073646`, retour vers AppTheme ; pas d’activité de démarrage distincte ni délai artificiel. Canevas 288 dp, logo 132 dp, diagonale inférieure au cercle sûr de 192 dp. Recette de lancement sur appareil encore nécessaire, notamment Android 11 et Android 12+.
-- Image Play : `code/mobile-app/store/google-play-icon.png`, PNG RGBA 32 bits, sRGB, 512 × 512, fond carré plein, sans coins ni ombre extérieure ajoutés. Maximum officiel : 1 024 Ko. Google applique son propre masque et son ombre ; ne pas envoyer l’aperçu masqué à la place de cette image.
+- Image Play : `code/Apk/store/google-play-icon.png`, PNG RGBA 32 bits, sRGB, 512 × 512, fond carré plein, sans coins ni ombre extérieure ajoutés. Maximum officiel : 1 024 Ko. Google applique son propre masque et son ombre ; ne pas envoyer l’aperçu masqué à la place de cette image.
 
 ## APK local et AAB sont deux configurations distinctes
 
@@ -25,11 +25,11 @@ Depuis la racine, après création/sélection de la clé hors dépôt :
 
 Sorties :
 
-- APK signé : `code/mobile-app/android/app/build/outputs/apk/release/app-release.apk`.
-- AAB signé : `code/mobile-app/android/app/build/outputs/bundle/release/app-release.aab`.
+- APK signé : `code/Apk/android/app/build/outputs/apk/release/app-release.apk`.
+- AAB signé : `code/Apk/android/app/build/outputs/bundle/release/app-release.aab`.
 - Sans signature disponible, `assembleRelease` produit `app-release-unsigned.apk` ; `bundleRelease` produit un `app-release.aab` **non signé**. Ces artefacts de vérification ne sont pas prêts à distribuer. Le nom du fichier AAB ne prouve pas sa signature.
 
-Pour compiler sans secret, depuis `code/mobile-app/android` :
+Pour compiler sans secret, depuis `code/Apk/android` :
 
 ```powershell
 ./gradlew.bat :app:assembleRelease '-PsmartstockLocalHttpHost=192.168.0.143' --max-workers=2 --console=plain

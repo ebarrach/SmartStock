@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 
 
 def main():
+    """Exercises persisted sensor settings and scan gates using an isolated API process."""
     parser = argparse.ArgumentParser()
     parser.add_argument('--jar', type=Path, required=True)
     parser.add_argument('--java', default='java')
@@ -38,6 +39,17 @@ def main():
                    SMARTSTOCK_SCAN_ONLY_TEST_MODE='false', SMARTSTOCK_TEST_SCALE_ABSENT='false')
         process = None
         def call(path, value=None, method='POST', command=None):
+            """Sends a JSON request to the settings test API.
+
+            Args:
+                path (str): Endpoint relative to the test origin.
+                value (dict or None): Optional mutation payload.
+                method (str or None): Optional HTTP method override.
+                command (str or None): Optional stable command identity for retries.
+
+            Returns:
+                tuple[int, dict]: HTTP status and returned JSON payload.
+            """
             headers = {'Content-Type': 'application/json', 'X-Command-Id': command or str(uuid4())}
             request = Request(base + path, data=None if value is None else json.dumps(value).encode(),
                               headers=headers, method='GET' if value is None else method)
@@ -47,6 +59,7 @@ def main():
             except HTTPError as error:
                 return error.code, json.load(error)
         def stop():
+            """Stops the current test service without affecting any other process."""
             nonlocal process
             if process is not None:
                 process.terminate()
@@ -54,6 +67,7 @@ def main():
                 except subprocess.TimeoutExpired: process.kill(); process.wait()
                 process = None
         def start():
+            """Starts a service on the isolated settings store and waits for readiness."""
             nonlocal process
             process = subprocess.Popen([args.java, '-jar', str(args.jar.resolve()), '--demo'],
                                        cwd=root / 'code/smartstock-agent', env=env, stdout=log, stderr=log)
@@ -65,6 +79,11 @@ def main():
                 time.sleep(.1)
             raise RuntimeError('API startup timeout')
         def quantity():
+            """Reads the quantity of the batch used by the settings scenario.
+
+            Returns:
+                int: Current quantity reported through the API.
+            """
             return next(b['quantity'] for b in call('/snapshot')[1]['batches'] if b['productId'] == 'usb-test')
         scan = {'gtin': '05400711223344', 'lot': 'USB', 'expiration': '2029-12-31', 'serial': 'USB0001'}
         with (folder / 'server.log').open('w') as log:
@@ -83,6 +102,16 @@ def main():
                 assert call('/scan-only-test', scan)[0] == 409 and quantity() == 1
                 sequence = 0
                 def event(kind, content, source='hx711'):
+                    """Submits a dated synthetic sensor observation to the settings test API.
+
+                    Args:
+                        kind (str): Versioned event type.
+                        content (dict): Event data fields.
+                        source (str): Source device identity.
+
+                    Returns:
+                        API result for the event.
+                    """
                     nonlocal sequence
                     sequence += 1
                     return dict(v=1, id=str(uuid4()), type=kind, src=source, seq=sequence,

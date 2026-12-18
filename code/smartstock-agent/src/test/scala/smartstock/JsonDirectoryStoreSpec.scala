@@ -12,6 +12,11 @@ import spray.json._
 
 class JsonDirectoryStoreSpec extends ScalaTestWithActorTestKit with AnyWordSpecLike {
   private val clock = Clock.fixed(Instant.parse("2026-11-26T18:00:00Z"), ZoneOffset.UTC)
+
+  /** Generates a transaction identity for the directory persistence fixture.
+    * @return
+    *   A random UUID string.
+    */
   private def id = UUID.randomUUID().toString
   private val removalId = id
   private val removal = AdjustStock("b", -1, None, "consumption", "manual", "reprise", Some("S1"))
@@ -45,6 +50,11 @@ class JsonDirectoryStoreSpec extends ScalaTestWithActorTestKit with AnyWordSpecL
   private val entry = AdjustStock("b", 1, None, "replenishment", "manual", "retour", Some("S1"))
   private val nextState = InventoryRules.execute(before, entry, entryId, clock).toOption.get
   private class Crash extends ControlThrowable
+
+  /** Creates an isolated directory for the transaction test.
+    * @return
+    *   Temporary directory for JSON files.
+    */
   private def folder = Files.createTempDirectory("smartstock-json-transaction")
 
   "Le stockage JSON transactionnel" should {

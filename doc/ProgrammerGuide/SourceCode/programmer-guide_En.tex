@@ -1,0 +1,1169 @@
+% SmartStock academic report -- editable LaTeX source.
+% Compile this file twice with pdfLaTeX, or use latexmk -pdf.
+\documentclass[a4paper,12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[left=15mm,right=10mm,top=19mm,bottom=15mm,footskip=11mm]{geometry}
+\usepackage{graphicx}
+\usepackage{array,tabularx,booktabs}
+\usepackage{enumitem}
+\usepackage{fancyvrb}
+\usepackage{tikz}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5bp}
+\setlength{\tabcolsep}{6bp}
+\renewcommand{\arraystretch}{1.12}
+\setlist[itemize,enumerate]{leftmargin=30bp,topsep=2bp,itemsep=3bp,parsep=0pt}
+\titleformat{\section}{\normalfont\Large\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries}{\thesubsubsection}{0.7em}{}
+\titlespacing*{\section}{0pt}{11bp}{7bp}
+\titlespacing*{\subsection}{0pt}{10bp}{6bp}
+\titlespacing*{\subsubsection}{0pt}{8bp}{5bp}
+\setcounter{tocdepth}{3}
+\setcounter{secnumdepth}{3}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\newcommand{\reportcaption}[1]{\par\vspace{3bp}{\centering\small #1\par}\vspace{4bp}}
+\newcommand{\term}[2]{\textbf{#1}\enspace #2\par}
+\newcommand{\reporttitle}[1]{%
+\begin{titlepage}
+\thispagestyle{plain}
+\begin{center}
+\vspace*{32bp}
+{\fontsize{20.7bp}{25bp}\selectfont SmartStock -- #1\par}
+\vspace{23bp}
+{\fontsize{20.7bp}{25bp}\selectfont Project for the course\\
+INFOM453 -- Ambient and Mobile Computing Project\par}
+\vspace{38bp}
+{\fontsize{14.35bp}{18bp}\selectfont Samuel AMANI KINYONGOLO, Esteban BARRACHO\\
+Ayoub EL MANSOURI, Jonathan KONDOLI NKEBI\\
+Pablo ROJAS LOPEZ, Ana TELLERIA RODRIGUEZ\\
+Faculty of Computer Science, Université de Namur\par}
+\vspace{13bp}
+{\fontsize{14.35bp}{18bp}\selectfont Academic year 2026--2027\par}
+\vspace{178bp}
+\includegraphics[width=157.3bp]{Guide/programmer/pictures/final/unamur-logo.png}
+\end{center}
+\end{titlepage}
+\setcounter{page}{2}
+}
+\begin{document}
+
+
+\reporttitle{Programmer Guide}
+
+{\setlength{\parskip}{0pt}\tableofcontents}
+
+\clearpage
+
+% Original page 3
+
+\section{Preamble}
+
+SmartStock is an academic Internet of Things prototype of a connected cabinet developed at the Université de Namur for INFOM453 -- Ambient and Mobile Computing Project (2026--2027). Its purpose is to assist stock management, medication batch traceability and environmental monitoring. This guide is intended for developers maintaining or extending the system.
+
+
+\hspace*{15bp}The integrated release consists of an Arduino MKR WiFi 1010 with a load cell and a Reed switch, a Raspberry Pi with Phidget environmental sensors and a Mosquitto MQTT broker, a Scala/Akka backend and a responsive Node.js-hosted web application. Medication boxes are identified by their GS1 DataMatrix information. The system combines a scan with a physical weight movement to update its inventory.
+
+
+\hspace*{15bp}This edition documents the integrated distribution inspected on 18 December 2026 and the final-branch changes reported by the project team. The target Git branch is \nolinkurl{feature/version-final}. The exact final commit and its rebuilt runtime must be confirmed before submission. This distinction is important: an edited Scala source file does not automatically replace the precompiled JAR.
+
+
+The document distinguishes three types of evidence:
+
+
+\begin{itemize}
+
+\item \textbf{Inspected implementation:} the integrated archive contains the firmware, Raspberry Pi reader, Scala sources and runtime, web application and launch scripts described here.
+
+\item \textbf{Verified software evidence:} the archived web test suite passed all 14 tests; an integrated launcher test passed using a simulated MQTT broker, the archived Scala runtime and the Node server.
+
+\item \textbf{Physical acceptance and later changes:} calibration, real sensor timing, mobile use and changes made after that archive require further end-to-end testing against the final Git revision.
+
+\end{itemize}
+
+The accompanying User Guide explains everyday use, while this Programmer Guide explains component responsibilities, interfaces, build steps, architectural decisions, verification procedures and future improvements. The prototype is not a certified clinical system. There is no claim of production readiness or durable stock persistence.
+
+
+\clearpage
+
+% Original page 4
+
+\section{The chapters}
+
+This guide follows the path a developer should take from the source distribution to the running cabinet:
+
+
+\begin{itemize}
+
+\item \textbf{Onboarding and sources:} repository layout, requirements, contributors, development environment and documentation.
+
+\item \textbf{Build and architecture:} runtime compilation, deployment, tests, component boundaries and the stock workflow.
+
+\item \textbf{Interfaces and embedded code:} MQTT event contracts, REST resources, the browser, firmware and Raspberry Pi configuration.
+
+\item \textbf{Reference material:} glossary, technical resources, index and future work.
+
+\end{itemize}
+
+\subsection{Where would I start if I had to continue developing this software?}
+
+Begin with the latest project revision rather than a detached copy of one component. The archive is designed to launch the backend and web server together. A change to the sensor payload must remain consistent with the parser and the receiving Actor; a change to the API must remain consistent with the web client.
+
+
+\begin{enumerate}
+
+\item Obtain the complete repository or integrated distribution. Record the branch and commit.
+
+\item Read the User Guide, the build configuration, launcher and relevant Actor source.
+
+\item Start the system on a known private network using the supplied launcher.
+
+\item Reproduce the behaviour before editing; add a test at the relevant component boundary.
+
+\item Rebuild the changed runtime, run the regression tests and then validate the physical cabinet.
+
+\end{enumerate}
+
+\subsubsection{Where are the sources?}
+
+The project repository is \texttt{https://github.com/ebarrach/SmartStock}. The team reported working on branch \nolinkurl{feature/version-final}. The integrated package is organized around the Scala backend, web application and physical devices; check the actual branch layout if it differs from the distribution.
+
+
+\begin{Verbatim}[fontsize=\small,xleftmargin=18bp]
+git status
+git branch --show-current
+git rev-parse --short HEAD
+\end{Verbatim}
+
+\clearpage
+
+% Original page 5
+
+\term{Source layout}{Keep the following components together when building or distributing the integrated package.}
+
+\par\noindent{\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.37947\linewidth}>{\raggedright\arraybackslash}p{0.57476\linewidth}}
+
+\toprule
+
+\textbf{Path in the integrated package} & \textbf{Responsibility} \\ \midrule
+
+lancer-smartstock.ps1 & PowerShell entry point; accepts LAN and recompilation options. \\ \hline
+
+scripts/launcher.mjs & Checks dependencies and network reachability; starts and stops child services. \\ \hline
+
+scala/build.sbt; scala/project/ & Scala, Akka and other dependency/build configuration. \\ \hline
+
+scala/src/main/scala/ & MQTT entry point, parser, HTTP API, domain models and Actors. \\ \hline
+
+scala/runtime/ & Precompiled application JAR and runtime dependencies used by the launcher. \\ \hline
+
+web/server.mjs & Static files, restricted API proxy, scans and local name catalogue. \\ \hline
+
+web/public/ & Browser interface, GS1 parsing, inventory and history presentation. \\ \hline
+
+web/tests/; tests/ & Web unit tests and integrated launcher test. \\ \hline
+
+materiel/raspberry/ & Python Phidget reader and MQTT publication. \\ \hline
+
+materiel/arduino/SmartStockMKR/ & Arduino sketch for weight and door sensors. \\ \bottomrule
+
+\end{tabular}}\par
+
+\term{Repository and generated files}{Track the source, launcher, tests and required documentation. Do not commit credentials, local caches, editor databases or unnecessary build artefacts. The distribution is a separate packaging concern.}
+
+Before pushing a firmware change, review the actual file path and diff. For example, from the Git working tree:
+
+
+\begin{Verbatim}[fontsize=\small,xleftmargin=18bp]
+git status
+git diff -- materiel/arduino/SmartStockMKR/SmartStockMKR.ino
+git add materiel/arduino/SmartStockMKR/SmartStockMKR.ino
+git commit -m "Update Arduino sensors"
+git push origin feature/version-final
+\end{Verbatim}
+
+If the extracted folder is not a Git repository, work in the cloned repository and copy only the intended changes. Verify that no passwords or private configuration are present in the diff.
+
+
+\clearpage
+
+% Original page 6
+
+\term{Analysis and design}{SmartStock separates physical observations from inventory decisions. The sensors report measured or detected facts, while the backend decides whether a stock operation is valid.}
+
+\par\noindent{\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.33943\linewidth}>{\raggedright\arraybackslash}p{0.61481\linewidth}}
+
+\toprule
+
+\textbf{Requirement} & \textbf{Design response} \\ \midrule
+
+Identify medicine boxes & Decode the GS1 GTIN, serial, lot and expiration date. \\ \hline
+
+Track entries and withdrawals & Pair a scan with a validated positive or negative weight movement. \\ \hline
+
+Avoid duplicate stock actions & Check serial membership, reject invalid quantities and suppress narrowly repeated MQTT movements. \\ \hline
+
+Monitor environmental conditions & Temperature and humidity Actors maintain the latest observation and threshold status. \\ \hline
+
+Detect prolonged door opening & DoorActor maintains its current state and schedules a 60-second alert. \\ \hline
+
+Provide an accessible interface & Serve a responsive web application on the local network, with camera, image or manual scan input. \\ \hline
+
+Show quantities and history & BatchActor exposes current quantities and successful movements through the API. \\ \bottomrule
+
+\end{tabular}}\par
+
+\term{Domain model}{A scanned box carries a GTIN (medicine identity), serial number (box identity), lot and expiration date. Its batch identifier combines GTIN and lot. A MedicationBatch records the quantity and expiration of that batch.}
+
+The Actors exchange typed messages rather than sharing a mutable inventory object. In Scala the behaviour captures its state and returns a new behaviour when a command changes it. This design makes each responsibility explicit.
+
+
+\term{Important limitation}{The API aggregates stock by GTIN; it does not expose a complete per-lot stock resource. The UI combines available information from expiration and history resources. This must not be mistaken for an authoritative per-lot balance in every case.}
+
+The model also lacks durable persistence. On a backend restart, quantities, history, serial membership and pending operations are lost. Future persistence must preserve their consistency together.
+
+
+\clearpage
+
+% Original page 7
+
+\term{Implementation}{The main backend entry point connects to the configured MQTT broker, subscribes to incoming events, creates the Actor system and starts the REST server. The launcher binds this API to the loopback interface and exposes the web service on a separate port.}
+
+\term{Scala modules}{The sources are under scala/src/main/scala. SmartStockMqttMain.scala handles startup and the MQTT callback; MqttEventParser.scala decodes messages; SmartStockApi.scala defines HTTP routes; ScannedBox.scala models a scan. The actors/ and model/ packages contain the domain implementation.}
+
+\term{Web modules}{The Node server is the browser-facing entry point. The public application uses JavaScript modules for the dashboard, inventory, history and GS1 decoding. The bundled html5-qrcode library supports camera and image scanning.}
+
+\term{Embedded modules}{The Arduino publishes door and weight information. The Python Phidget reader on the Raspberry Pi publishes temperature and humidity. The broker decouples these publishers from the Scala subscriber.}
+
+\subsubsection{Where is the documentation?}
+
+Use the Programmer Guide with the User Guide and the code itself. The reports describe the integrated release and its intended operation. The build.sbt file is the reference for Scala versions; the launcher defines runtime parameters and service startup; the HTTP handlers and parser define supported payloads.
+
+
+\par\noindent{\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.34896\linewidth}>{\raggedright\arraybackslash}p{0.60527\linewidth}}
+
+\toprule
+
+\textbf{Document or source} & \textbf{Use} \\ \midrule
+
+SmartStock User Guide & Installation and user workflow, including LAN access and camera alternatives. \\ \hline
+
+SmartStock Programmer Guide & Design, source layout, API contracts, build instructions and test limits. \\ \hline
+
+MqttEventParser.scala & Accepted event types, fields and conversion into Actor messages. \\ \hline
+
+SmartStockApi.scala; web/server.mjs & Actual endpoints, input validation, status codes and proxy boundaries. \\ \hline
+
+Firmware and Raspberry Pi script & Sensor pins, thresholds, connection and publication behaviour. \\ \hline
+
+Test suites & Executable examples of validated behaviour for the tested revision. \\ \bottomrule
+
+\end{tabular}}\par
+
+\clearpage
+
+% Original page 8
+
+When documentation and executable source diverge, first establish the revision and the runtime being used. Update both the code and the relevant guide. Older React Native clients, earlier gateways and historical API specifications are not the interface of the integrated web distribution.
+
+
+\subsubsection{Who were the developers?}
+
+SmartStock was developed by the six students identified on the project cover at the Faculty of Computer Science, Université de Namur:
+
+
+\begin{itemize}
+
+\item Samuel AMANI KINYONGOLO
+
+\item Esteban BARRACHO
+
+\item Ayoub EL MANSOURI
+
+\item Jonathan KONDOLI NKEBI
+
+\item Pablo ROJAS LOPEZ
+
+\item Ana TELLERIA RODRIGUEZ
+
+\end{itemize}
+
+Consult the Git contribution history and the team for ownership of individual modules; this guide does not assign responsibilities that have not been independently confirmed.
+
+
+\subsubsection{Where are the specifications?}
+
+The functional specification is reflected in the code and the user scenarios: start the cabinet, observe sensors, scan a box, perform a compatible weight movement, check inventory/history and inspect alerts. For software integration, the authoritative contracts are the parser, Actor commands, REST handlers and web test fixtures.
+
+
+The key functional requirements are:
+
+
+\begin{itemize}
+
+\item A box must be identified before a stock change is confirmed; a weight change alone does not establish a medicine identity.
+
+\item A withdrawal must not produce a negative stock quantity. A duplicate serial entry must not add another box.
+
+\item Missing sensor observations must remain unknown until a valid reading arrives.
+
+\item The door state and open-too-long alert are current status values, not a historical log.
+
+\item The web interface must remain usable from the host and a phone on a trusted LAN; direct camera input may require HTTPS.
+
+\end{itemize}
+
+\clearpage
+
+% Original page 9
+
+Non-functional requirements include maintainability, responsive interaction and clear diagnostics. Network or sensor failure must not be confused with a successful operation. The final physical acceptance matrix is given in Appendix A.
+
+
+\subsubsection{Who are the sponsors?}
+
+The project was developed as coursework for INFOM453 at the Faculty of Computer Science, Université de Namur. No external sponsor or commercial deployment partner is asserted in this edition.
+
+
+\subsubsection{What was the development environment like?}
+
+\par\noindent{\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.27269\linewidth}>{\raggedright\arraybackslash}p{0.68155\linewidth}}
+
+\toprule
+
+\textbf{Component} & \textbf{Environment / dependency} \\ \midrule
+
+Host application & Windows PowerShell; Node.js 20+; Java (JDK 21 recommended). \\ \hline
+
+Scala build & Scala 2.13.16, sbt (1.10.7 in the project configuration), package task. \\ \hline
+
+Actor subsystem & Akka Typed 2.6.20; Akka Actor TestKit for tests. \\ \hline
+
+MQTT client & Eclipse Paho Java 1.2.5; Mosquitto on Raspberry Pi. \\ \hline
+
+JSON and logging & ujson 4.4.3; slf4j-simple 1.7.36. \\ \hline
+
+Web client & JavaScript modules, HTML, CSS, html5-qrcode 2.3.8 bundled. \\ \hline
+
+Python acquisition & Python 3 with Phidget22 and paho-mqtt installed in the selected environment. \\ \hline
+
+Arduino firmware & Arduino IDE or equivalent; MKR WiFi 1010 board; WiFiNINA, PubSubClient, HX711. \\ \hline
+
+Test environment & ScalaTest 3.2.19, Node test runner and integrated simulated MQTT broker. \\ \bottomrule
+
+\end{tabular}}\par
+
+Use the versions in the checked-out build and the included runtime. Development must not silently mix dependency versions with those of the packaged JAR. Node serves the bundled browser files without a native mobile build.
+
+
+\term{Network environment}{All devices participating in MQTT must reach the Raspberry Pi broker on port 1883. The host can serve the web interface locally or on a trusted LAN. Check actual device addresses after a change of network.}
+
+\clearpage
+
+% Original page 10
+
+\term{Runtime configuration}{Use environment variables or the secure password prompt for MQTT credentials. The firmware should use a local, untracked secrets configuration. Never include a real password in the report or repository.}
+
+\subsubsection{How to compile, deploy and test}
+
+From the complete package root on Windows, launch the included runtime. The script displays the Pi address prompt and asks for the MQTT password. To allow a phone on the same trusted network, add the LAN option.
+
+
+\begin{Verbatim}[fontsize=\small,xleftmargin=18bp]
+powershell -ExecutionPolicy Bypass -File .\lancer-smartstock.ps1
+# LAN mode
+powershell -ExecutionPolicy Bypass -File .\lancer-smartstock.ps1 -Lan
+\end{Verbatim}
+
+If Scala was modified, rebuild before using the launcher. With sbt installed, the Recompiler option packages Scala and copies the resulting JAR to scala/runtime. Alternatively, package the sources manually and replace the runtime JAR deliberately. The process-scoped execution policy is only for a trusted local script.
+
+
+\begin{Verbatim}[fontsize=\small,xleftmargin=18bp]
+powershell -ExecutionPolicy Bypass -File .\lancer-smartstock.ps1 -Recompiler -Lan
+\end{Verbatim}
+
+The launcher starts the API and web service together. Stop them with Ctrl+C. The default local API port is overridden to 18119 by the integrated launcher.
+
+
+\term{Test commands}{Run each test from the appropriate directory; the integration test expects the integrated layout and local runtime.}
+
+\begin{Verbatim}[fontsize=\small,xleftmargin=18bp]
+cd scala
+sbt test
+cd ../web
+npm test
+cd ..
+node tests/integration-launcher.mjs
+\end{Verbatim}
+
+Scala tests should be reviewed against the current Actor protocol. The archived web tests and integrated test passed; no new Scala test result or final-branch physical pass is claimed.
+
+
+The web server is normally at http://localhost:5173. For LAN access, use the PC IPv4 address shown by the launcher. The backend is private at 127.0.0.1:18119 in integrated mode.
+
+
+\clearpage
+
+% Original page 11
+
+\subsubsection{The keys to the architecture}
+
+The architecture uses asynchronous messages for cabinet observations, typed Actors for business responsibilities and HTTP for browser-facing queries. The Raspberry Pi is the broker and Phidget host, not the host of the integrated Windows backend.
+
+
+\begin{center}
+\begin{tikzpicture}[x=1bp,y=1bp]
+
+\draw[line width=.65bp] (0.00,0.00) rectangle (190.00,-49.00);
+
+\node[align=center,font=\small\bfseries] at (95.00,-13.00) {Arduino MKR WiFi 1010};
+
+\node[align=center,font=\footnotesize,text width=180.00bp] at (95.00,-36.00) {Weight / door (HX711, Reed)};
+
+\draw[line width=.65bp] (254.41,0.00) rectangle (444.41,-49.00);
+
+\node[align=center,font=\small\bfseries] at (349.41,-13.00) {Pi + Phidget};
+
+\node[align=center,font=\footnotesize,text width=180.00bp] at (349.41,-36.00) {Temperature / humidity (Python)};
+
+\draw[line width=.65bp] (77.21,-75.00) rectangle (367.21,-123.00);
+
+\node[align=center,font=\small\bfseries] at (222.21,-88.00) {Mosquitto MQTT broker};
+
+\node[align=center,font=\footnotesize,text width=280.00bp] at (222.21,-110.00) {Raspberry Pi -- port 1883};
+
+\draw[->,line width=.7bp] (95.00,-49.00) -- (157.21,-75.00);
+
+\draw[->,line width=.7bp] (349.41,-49.00) -- (287.21,-75.00);
+
+\draw[line width=.65bp] (77.21,-147.00) rectangle (367.21,-195.00);
+
+\node[align=center,font=\small\bfseries] at (222.21,-160.00) {Scala / Akka on PC};
+
+\node[align=center,font=\footnotesize,text width=280.00bp] at (222.21,-182.00) {MQTT callback / parser / Manager};
+
+\draw[->,line width=.7bp] (222.21,-123.00) -- (222.21,-147.00);
+
+\draw[line width=.65bp] (77.21,-219.00) rectangle (367.21,-267.00);
+
+\node[align=center,font=\small\bfseries] at (222.21,-232.00) {REST API + Node.js};
+
+\node[align=center,font=\footnotesize,text width=280.00bp] at (222.21,-254.00) {Loopback API 18119; web proxy 5173};
+
+\draw[->,line width=.7bp] (216.21,-195.00) -- (216.21,-219.00);
+
+\draw[->,line width=.7bp] (228.21,-219.00) -- (228.21,-195.00);
+
+\draw[line width=.65bp] (77.21,-291.00) rectangle (367.21,-339.00);
+
+\node[align=center,font=\small\bfseries] at (222.21,-304.00) {Browser on PC or phone};
+
+\node[align=center,font=\footnotesize,text width=280.00bp] at (222.21,-326.00) {Scans, dashboard, inventory, history};
+
+\draw[->,line width=.7bp] (216.21,-267.00) -- (216.21,-291.00);
+
+\draw[->,line width=.7bp] (228.21,-291.00) -- (228.21,-267.00);
+
+\end{tikzpicture}
+\end{center}
+
+\reportcaption{Figure 1: Integrated SmartStock architecture and communication boundaries.}
+
+MQTT messages are published to \texttt{smartstock/events}. The MQTT parser forwards valid events to SmartStockManager, which delegates to specialized Actors. Browser scans are submitted through the Node proxy to the local API; the workflow receives the scan without trusting the browser to modify quantities directly.
+
+
+The web/API communication is request-response; the hardware path is asynchronous. A successful scan response therefore acknowledges acceptance, not completion of the stock operation.
+
+
+\clearpage
+
+% Original page 12
+
+\term{Actor boundaries}{Each Actor owns its specific state. The Manager creates and delegates to them; it does not implement stock calculations or retain the business inventory.}
+
+\par\noindent{\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.29176\linewidth}>{\raggedright\arraybackslash}p{0.66248\linewidth}}
+
+\toprule
+
+\textbf{Actor} & \textbf{Responsibility} \\ \midrule
+
+SmartStockManager & Create child Actors and route typed commands and queries. \\ \hline
+
+WeightActor & Keep latest raw value, validate entry/exit signs, suppress near-duplicate movements. \\ \hline
+
+StockWorkflowActor & Pair scan and movement; enforce serial membership; request batch changes. \\ \hline
+
+BatchActor & Maintain batches, quantities, movement history and expiration queries. \\ \hline
+
+DoorActor & Current open/closed/unknown state and 60-second alert. \\ \hline
+
+TemperatureActor & Latest temperature; default thresholds 15--25 \textdegree{}C; status. \\ \hline
+
+HumidityActor & Latest humidity; default thresholds 40--60\%; status. \\ \hline
+
+FailureActor & Report received sensor failures/disconnections; no heartbeat timeout. \\ \bottomrule
+
+\end{tabular}}\par
+
+\subsection{Point of view}
+
+From a behavioural perspective, inventory is a consequence of two compatible observations. Neither a scan nor a raw reading is sufficient to alter quantities alone. A scan describes the box; an entry/exit describes the physical action.
+
+
+The inspected workflow stores a pending scan for 90 seconds and then consumes the first compatible movement while no batch operation is running. It drops a movement if no scan is pending. A later modification was proposed and reported to allow movement-first as well as scan-first ordering; verify that the modification is present in the rebuilt final runtime.
+
+
+Pairing cannot infer which of several boxes caused a change. The prototype workflow should be used with one box at a time; it does not prove that the movement weight equals the specific scanned medicine. A robust extension should bound pending events, reject ambiguous pairings and expose an explicit confirmation/failure status.
+
+
+\clearpage
+
+% Original page 13
+
+\subsubsection{Top-down}
+
+The following sequence describes a confirmed addition using the inspected scan-first workflow. A withdrawal follows the same sequence but requires a negative movement and an already registered serial.
+
+
+\begin{center}
+\begin{tikzpicture}[x=1bp,y=1bp]
+
+\draw[line width=.65bp] (0.00,0.00) rectangle (300.00,-46.00);
+
+\node[align=center,font=\small\bfseries] at (150.00,-13.00) {1. Scan a box};
+
+\node[align=center,font=\footnotesize,text width=290.00bp] at (150.00,-33.00) {GTIN, serial, lot, expiration};
+
+\draw[line width=.65bp] (0.00,-65.00) rectangle (300.00,-111.00);
+
+\node[align=center,font=\small\bfseries] at (150.00,-78.00) {2. Validate weight event};
+
+\node[align=center,font=\footnotesize,text width=290.00bp] at (150.00,-98.00) {Entry: delta \textgreater{} 0; exit: delta \textless{} 0};
+
+\draw[line width=.65bp] (0.00,-130.00) rectangle (300.00,-176.00);
+
+\node[align=center,font=\small\bfseries] at (150.00,-143.00) {3. StockWorkflowActor};
+
+\node[align=center,font=\footnotesize,text width=290.00bp] at (150.00,-163.00) {Check pending scan and serial membership};
+
+\draw[line width=.65bp] (0.00,-195.00) rectangle (300.00,-241.00);
+
+\node[align=center,font=\small\bfseries] at (150.00,-208.00) {4. BatchActor};
+
+\node[align=center,font=\footnotesize,text width=290.00bp] at (150.00,-228.00) {Find batch; add/update/remove if valid};
+
+\draw[line width=.65bp] (0.00,-260.00) rectangle (300.00,-306.00);
+
+\node[align=center,font=\small\bfseries] at (150.00,-273.00) {5. Confirmed operation};
+
+\node[align=center,font=\footnotesize,text width=290.00bp] at (150.00,-293.00) {Record movement; update serial set};
+
+\draw[->,line width=.7bp] (150.00,-46.00) -- (150.00,-65.00);
+
+\draw[->,line width=.7bp] (150.00,-111.00) -- (150.00,-130.00);
+
+\draw[->,line width=.7bp] (150.00,-176.00) -- (150.00,-195.00);
+
+\draw[->,line width=.7bp] (150.00,-241.00) -- (150.00,-260.00);
+
+\end{tikzpicture}
+\end{center}
+
+\reportcaption{Figure 2: Logical stock workflow (one identified box at a time).}
+
+The workflow first checks whether the serial is in its session set. An entry with an already present serial or an exit with an absent serial is rejected. For an existing batch, the GTIN and expiration date must match. Only a successful batch result changes the serial set.
+
+
+BatchActor maintains nonnegative quantities and rejects invalid operations, missing batches, insufficient stock and overflow. A confirmed stock change is recorded in history; rejected operations must not alter stock.
+
+
+\clearpage
+
+% Original page 14
+
+\subsection{Motivation behind the design choices}
+
+\subsubsection{Why things happen}
+
+\term{Why MQTT?}{MQTT is a lightweight publish/subscribe protocol suited to decoupling multiple connected devices. Each publisher only needs to know the broker and topic. The backend can consume heterogeneous sensor events independently of the hardware code.}
+
+\term{Why Scala and Akka?}{Typed Actors provide explicit protocols and isolate component state. Each Actor processes messages sequentially within its mailbox, while unrelated Actors can progress concurrently. This supports reasoning about the door timer, measurement updates and stock operations without shared mutable stock variables.}
+
+\term{Why SmartStockManager?}{The Manager is a coordination boundary. External components address a single Actor protocol while individual domain Actors retain their own responsibilities. It also simplifies creation of child Actors and hides their internal references from the API and MQTT callback.}
+
+\term{Why a web interface?}{A responsive browser application reduces installation friction on PCs and phones. Node serves static files and proxies selected routes. The browser does not need the Scala bearer token or a direct connection to the loopback API.}
+
+\term{Why a physical movement and a scan?}{The scan identifies the box but cannot prove a physical cabinet movement. The load cell detects a change but cannot identify its content. Pairing these inputs reduces accidental stock changes in single-box scenarios.}
+
+\term{Why a stable threshold?}{The HX711 produces raw readings affected by noise and transient vibrations. A moving average, tolerance and stable interval reduce false entry/exit events. Tuning must be validated on the actual load cell, mounting, cabinet and medicine weights.}
+
+\term{Why not use a database yet?}{The current implementation uses Actor-held session data for the coursework prototype. This is lightweight but not durable. Persistence and reconciliation are essential before real-world inventory use.}
+
+The choices prioritize modularity and demonstrability. Their limits, including imperfect physical correlation, temporary state and private-LAN security, must remain visible to the developer.
+
+
+\clearpage
+
+% Original page 15
+
+\subsection{Software libraries or components}
+
+\subsubsection{Your users are developers}
+
+Developers should understand the purpose of each dependency and avoid replacing a library without retesting the relevant communication or sensor contract.
+
+
+\par\noindent{\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.32989\linewidth}>{\raggedright\arraybackslash}p{0.62434\linewidth}}
+
+\toprule
+
+\textbf{Library / component} & \textbf{Usage} \\ \midrule
+
+Akka Typed 2.6.20 & Typed Actor messages, behaviours, timers and concurrency; testkit for isolated Actor tests. \\ \hline
+
+Scala 2.13.16 & Case classes, pattern matching, immutable state and typed domain models. \\ \hline
+
+Eclipse Paho Java 1.2.5 & MQTT client connection and subscriptions from Scala. \\ \hline
+
+ujson 4.4.3 & Parse JSON sensor events; serialize API payloads. \\ \hline
+
+Java HTTP server & REST handlers within the integrated Scala application. \\ \hline
+
+Node.js 20+ & Web server, proxy and local scan catalogue; Node test runner. \\ \hline
+
+html5-qrcode 2.3.8 & Browser camera and image scan functionality. \\ \hline
+
+Phidget22 / paho-mqtt & Python acquisition and publication on Raspberry Pi. \\ \hline
+
+WiFiNINA / PubSubClient & Arduino wireless connection and MQTT client. \\ \hline
+
+HX711 library & Load-cell amplifier communication and raw measurement acquisition. \\ \bottomrule
+
+\end{tabular}}\par
+
+The build.sbt file and the bundled runtime determine the Scala dependency versions. The web library is bundled in web/vendor. Check the installed Python and Arduino library versions on the actual hardware; they are not established by the Scala archive.
+
+
+\term{Extending the system}{To add another sensor, define its event contract, parser mapping, Manager command, Actor state, API representation and UI indicator. Include unit and integrated tests covering valid readings, missing observations and faults.}
+
+\clearpage
+
+% Original page 16
+
+\subsubsection{Code examples}
+
+The following abbreviated examples illustrate the inspected source protocols. They are explanatory excerpts, not a replacement for the complete implementation.
+
+
+\term{Manager delegation (Scala)}{The Manager routes high-level commands to the appropriate domain Actor and returns the same behaviour when only forwarding messages.}
+
+\begin{Verbatim}[fontsize=\small,xleftmargin=18bp]
+case Scan(b) =>
+  workflow ! StockWorkflowActor.Scan(b)
+  Behaviors.same
+case WeightMovement(d, v, delta) =>
+  weight ! WeightActor.Movement(d, v, delta)
+  Behaviors.same
+\end{Verbatim}
+
+\term{Weight validation}{A direction must agree with the sign of delta. Raw values and negative withdrawal deltas are not the same as a negative stock quantity.}
+
+\begin{Verbatim}[fontsize=\small,xleftmargin=18bp]
+val valid = (direction == "entry" && delta > 0) ||
+  (direction == "exit" && delta < 0)
+\end{Verbatim}
+
+WeightActor additionally suppresses repeated identical direction/value/delta tuples within two seconds. This is a local duplicate filter, not persistent exactly-once delivery. It retains the latest measurement even when an event is not a valid stock movement.
+
+
+\term{Door state and timeout}{DoorActor starts a timer only on transition to open. Repeated open messages do not reset it. Closing the door cancels the timer and clears the alert.}
+
+\begin{Verbatim}[fontsize=\small,xleftmargin=18bp]
+case State("open") if !open =>
+  timers.startSingleTimer(TooLong, 60.seconds)
+  running(true, false)
+case State("closed") =>
+  timers.cancel(TooLong)
+  running(false, false)
+case TooLong if open =>
+  running(true, true)
+\end{Verbatim}
+
+Before receiving a valid door state, the Actor reports known = false. The 60-second duration is measured by the running Actor, so a restart loses the previous opening time.
+
+
+\clearpage
+
+% Original page 17
+
+\term{MQTT contract examples}{The broker topic is smartstock/events. The parser accepts JSON events and translates them into typed commands. Example messages below use synthetic measurement values.}
+
+\begin{Verbatim}[fontsize=\small,xleftmargin=18bp]
+{"sensor":"door","value":"closed","source":"arduino-mkr"}
+{"sensor":"temperature","value":21.5}
+{"sensor":"humidity","value":48.2}
+{"sensor":"weight","event":"entry","value":120000,
+ "delta":2500,"unit":"raw","source":"arduino-mkr"}
+{"sensor":"weight","event":"exit","value":117500,
+ "delta":-2500,"unit":"raw","source":"arduino-mkr"}
+\end{Verbatim}
+
+Temperature and humidity are numeric. Weight values are raw HX711 counts rather than calibrated kilograms. A weight reading or sync is not an entry or exit and must not update inventory. An invalid or unknown event is not a successful stock movement.
+
+
+\term{GS1 box identification}{A scan supplies a GTIN, serial number, lot and expiration date. In the Scala model, a batch identifier is derived from the GTIN and lot, while the serial key combines GTIN and serial number.}
+
+\begin{Verbatim}[fontsize=\small,xleftmargin=18bp]
+{"gtin":"01234567890128","serial":"TEST001",
+ "lot":"LOT-A","expiration":"2027-12-31"}
+\end{Verbatim}
+
+This is a fictional example for software tests. The browser can parse GS1 application identifiers (01) GTIN, (21) serial, (10) lot and (17) expiration. Variable-length fields need appropriate separators in the encoded value. The web proxy validates and forwards a structured scan; the backend still performs business checks.
+
+
+\term{Handling the scan window}{The archived workflow starts a 90-second timer when a scan is accepted. If no compatible movement is consumed, the pending scan expires. For a movement-first improvement, hold a timestamped pending movement for a bounded interval, consume each event only once and clear expired pairs. This behaviour must be tested separately in the updated version.}
+
+\clearpage
+
+% Original page 18
+
+\term{Verification evidence}{The results below refer to the inspected integrated package, not automatically to every later Git commit.}
+
+\par\noindent{\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.30129\linewidth}>{\raggedright\arraybackslash}p{0.65294\linewidth}}
+
+\toprule
+
+\textbf{Verification} & \textbf{Observed result / scope} \\ \midrule
+
+Web unit suite & 14 tests passed with npm test. Covers browser/server utilities and scan-related behaviour in the archive. \\ \hline
+
+Integrated launcher test & Passed with simulated MQTT, actual packaged Scala JAR and Node server. \\ \hline
+
+Integration assertions & Verified scan then entry, resulting stock quantity, history, medicine name handling, temperature alert and released ports. \\ \hline
+
+Scala source tests & Run sbt test after reconciling source tests with the current Actor protocol. Not independently re-executed for this edition. \\ \hline
+
+Physical cabinet & No complete acceptance result established. Check sensor calibration, wiring, reconnection, timing and phone use. \\ \hline
+
+Later final-branch changes & Movement-before-scan handling and updated firmware must be verified on rebuilt final runtime. \\ \bottomrule
+
+\end{tabular}}\par
+
+\subsection{APIs}
+
+The integrated web distribution uses a local REST API instead of the earlier /api/v1 gateway contract. The Scala API is bound to the local PC by the launcher; Node serves the same-origin browser interface and forwards a restricted set of API requests.
+
+
+A read operation should not mutate Actor state. A scan submission is asynchronous: a successful HTTP response acknowledges a queued scan and does not guarantee a completed stock movement. The browser should display stock and history from subsequent API queries.
+
+
+The Node proxy adds the internal bearer token to authorized backend scan requests. The browser does not receive that token. Access to the web service itself is not individually authenticated, so LAN mode must remain on a private trusted network.
+
+
+\clearpage
+
+% Original page 19
+
+\subsubsection{Inventory analytics API}
+
+\par\noindent{\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.41189\linewidth}>{\raggedright\arraybackslash}p{0.54234\linewidth}}
+
+\toprule
+
+\textbf{Method and path} & \textbf{Response and meaning} \\ \midrule
+
+GET /api/inventory & Object containing stock: map of GTIN to aggregated quantity. \\ \hline
+
+GET /api/expirations?days=30 & items: positive-quantity batches expired or within the horizon (0--3650 days): batchId, gtin, quantity and expiration. \\ \hline
+
+GET /api/history & total and items of successful stock movements, newest first; quantity, movement type, medicationId, timestamp and batchId. \\ \hline
+
+POST /api/scans & Accepts a validated structured scan. HTTP 202 indicates acceptance, not a stock update. \\ \hline
+
+GET /api/medication-names & Node endpoint returning names from its local medicine-name catalogue; not the Scala inventory. \\ \bottomrule
+
+\end{tabular}}\par
+
+\term{Inventory example}{The following example illustrates the aggregate quantity returned by Scala for one fictional medicine identifier.}
+
+\begin{Verbatim}[fontsize=\small,xleftmargin=18bp]
+{"stock":{"01234567890128":1}}
+\end{Verbatim}
+
+\term{History example}{A confirmed movement includes its operation type (ADD or REMOVE), medicine identifier, number of boxes, time and batch identifier.}
+
+\begin{Verbatim}[fontsize=\small,xleftmargin=18bp]
+{"total":1,"items":[{"medicationId":"01234567890128",
+ "quantity":1,"movementType":"ADD",
+ "timestamp":"2026-12-18T10:00:00Z",
+ "batchId":"01234567890128-LOT-A"}]}
+\end{Verbatim}
+
+The web layer computes its own inventory displays and estimated requirements using appointments, units per appointment and available quantity. There is no separate AI forecasting API in this release. An aggregate GTIN quantity cannot by itself determine the quantity of every lot; expose an explicit all-batches API before relying on exact per-lot stock.
+
+
+All quantities and history are session-local in Scala. The Node medicine-name catalogue is persisted locally, but it does not restore stock after a restart.
+
+
+\clearpage
+
+% Original page 20
+
+\subsubsection{Visualisation API}
+
+\par\noindent{\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.39664\linewidth}>{\raggedright\arraybackslash}p{0.55760\linewidth}}
+
+\toprule
+
+\textbf{Method and path} & \textbf{Purpose} \\ \midrule
+
+GET /api/health & Service health: status ok. Does not prove every sensor is connected. \\ \hline
+
+GET /api/sensors & Latest temperature, humidity, raw weight and door state; missing observations may be null. \\ \hline
+
+GET /api/alerts & Current alerts with total and items. \\ \hline
+
+GET /api/alerts/\{sensor\} & Alerts restricted to a selected sensor. \\ \hline
+
+POST /api/qrbot/scan & Node same-origin scan endpoint; validates structured input and optionally saves medicine name. \\ \hline
+
+POST /api/scans & Backend scan route; internal bearer authentication; also proxied by Node. \\ \bottomrule
+
+\end{tabular}}\par
+
+The browser obtains its data from the web server. The Scala sensor response includes weightUnit = raw; visual conversion is separate. A missing observation should be shown as unavailable, not zero. Error cases for the scan route include 400 (invalid input), 401 (internal token mismatch), 413 (oversized input), and server/proxy failure. Unknown routes return 404.
+
+
+A successful Node scan response can include accepted and nameSaved. It does not confirm that the paired physical movement has arrived. Read the updated inventory and history to validate a transaction.
+
+
+\subsection{Embedded code}
+
+The embedded layer is responsible for physical observations and network connectivity. The Raspberry Pi Phidget reader acquires temperature and humidity, while the Arduino MKR WiFi 1010 reads the HX711 and digital door sensor. Both publish JSON to Mosquitto.
+
+
+The devices are independent of the web interface. Firmware can continue reading sensors while the PC is stopped, but inventory events not consumed by Scala are not guaranteed to be recovered. The current system has no durable event outbox or replay mechanism.
+
+
+\clearpage
+
+% Original page 21
+
+\subsubsection{Deployment therefore deserves special attention}
+
+\begin{enumerate}
+
+\item Connect the Raspberry Pi, Arduino and PC to the same trusted local network. Retrieve the current IP of the Pi.
+
+\item Start Mosquitto and confirm that the configured MQTT user can connect. Activate the Python environment and run the Phidget reader once.
+
+\item Configure the Arduino with the actual Wi-Fi and broker address and upload the sketch. Power the board independently once firmware is installed.
+
+\item With the load platform stable and empty for initial calibration, allow the firmware to obtain its reference.
+
+\item Run the host launcher, supply the Pi IP and MQTT password, and verify both services start. Use -Lan only for local phone access.
+
+\item Check live readings, then perform a single controlled scan and stock movement. Verify the resulting inventory and history.
+
+\end{enumerate}
+
+\term{Raspberry Pi commands}{Run on the Pi from the appropriate directory or activated environment.}
+
+\begin{Verbatim}[fontsize=\small,xleftmargin=18bp]
+hostname -I
+sudo systemctl status mosquitto
+python3 smartstock_phidget_mqtt.py
+\end{Verbatim}
+
+\term{Windows network checks}{Run on the PC. Substitute the current Raspberry Pi address. The example uses a documentation address.}
+
+\begin{Verbatim}[fontsize=\small,xleftmargin=18bp]
+Test-NetConnection 192.0.2.10 -Port 1883
+ipconfig
+\end{Verbatim}
+
+The launcher checks broker reachability and starts Scala with a generated internal token and a loopback API address. The Node service exposes the private application on port 5173. Ctrl+C terminates the child services.
+
+
+If the IP changes, update the Arduino broker setting and provide the new IP to the host launcher. Use a reserved local IP or supported local hostname where appropriate. Do not expose the broker or the unauthenticated web service to the public Internet.
+
+
+\clearpage
+
+% Original page 22
+
+\subsubsection{Hardware matters more}
+
+The physical cabinet must be checked independently of software tests. The firmware uses the Arduino MKR WiFi 1010 with the HX711 amplifier and a digital Reed switch. The Phidget temperature/humidity assembly is connected to the Raspberry Pi.
+
+
+\begin{center}
+\begin{tikzpicture}[x=1bp,y=1bp]
+
+\draw[line width=.65bp] (0.00,0.00) rectangle (217.00,-55.00);
+
+\node[align=center,font=\small\bfseries] at (108.50,-13.00) {Load cell + HX711};
+
+\node[align=center,font=\footnotesize,text width=207.00bp] at (108.50,-42.00) {DT: pin 2; SCK: pin 3};
+
+\draw[line width=.65bp] (261.41,0.00) rectangle (478.41,-55.00);
+
+\node[align=center,font=\small\bfseries] at (369.91,-13.00) {Reed switch};
+
+\node[align=center,font=\footnotesize,text width=207.00bp] at (369.91,-42.00) {Digital pin 5, input pull-up};
+
+\draw[line width=.65bp] (94.21,-83.00) rectangle (384.21,-134.00);
+
+\node[align=center,font=\small\bfseries] at (239.21,-96.00) {Arduino MKR WiFi 1010};
+
+\node[align=center,font=\footnotesize,text width=280.00bp] at (239.21,-121.00) {Read, debounce, filter, publish};
+
+\draw[->,line width=.7bp] (108.50,-55.00) -- (169.21,-83.00);
+
+\draw[->,line width=.7bp] (369.91,-55.00) -- (309.21,-83.00);
+
+\draw[line width=.65bp] (94.21,-162.00) rectangle (384.21,-213.00);
+
+\node[align=center,font=\small\bfseries] at (239.21,-175.00) {MQTT broker on Raspberry Pi};
+
+\node[align=center,font=\footnotesize,text width=280.00bp] at (239.21,-200.00) {Door changes and weight movements};
+
+\draw[->,line width=.7bp] (239.21,-134.00) -- (239.21,-162.00);
+
+\end{tikzpicture}
+\end{center}
+
+\reportcaption{Figure 3: Logical Arduino sensor connections (not an electrical wiring schematic).}
+
+\term{Door detection}{The reported final wiring interprets HIGH as closed and LOW as open. Confirm this against the physical magnet placement. A 70 ms debounce rejects brief transitions. Publish the initial state on MQTT connection; periodic state publication was proposed so a restarted backend can recover without a door change.}
+
+\term{Weight detection}{The updated sketch reported by the team uses 12 samples for the initial reference, an eight-sample moving window, a 500-count movement threshold, a 400-count stability tolerance and a 500 ms stability interval. Confirm these constants in the final sketch.}
+
+Use nonblocking readiness checks rather than waiting up to a second for unavailable HX711 readings. Wi-Fi/MQTT calls can still block temporarily, so the real response time must be measured.
+
+
+\clearpage
+
+% Original page 23
+
+\term{Weight calculation and calibration}{The firmware movement reference is updated after a stable change; the displayed tare is different. A proposed browser conversion uses 121130 raw counts for 226 g. The conversion and zero point must be validated with a known mass. Negative display weight may be clamped to zero, but negative deltas are required to identify withdrawals.}
+
+\par\noindent{\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.33943\linewidth}>{\raggedright\arraybackslash}p{0.61481\linewidth}}
+
+\toprule
+
+\textbf{Physical check} & \textbf{Expected observation} \\ \midrule
+
+Empty platform at startup & Stable tare; zero net displayed weight after calibration. \\ \hline
+
+Place and remove test mass & Positive then negative delta; only one movement after stabilization. \\ \hline
+
+Open and close door & Correct open/closed state; no alert before 60 seconds of observed opening. \\ \hline
+
+Restart backend with door open & State is recovered after a new sensor report; elapsed opening time is not restored. \\ \hline
+
+Switch off a sensor or network & Missing/reconnected state is identified; no claim of durable missed-event recovery. \\ \bottomrule
+
+\end{tabular}}\par
+
+\section{Glossary}
+
+\term{Actor}{An isolated computation with a mailbox and a defined protocol. An Actor owns its state.}
+
+\term{Akka Typed}{Toolkit for typed, message-driven Actors, behaviours and timers.}
+
+\term{Batch}{Set of identical medicine boxes grouped by GTIN and lot, with a quantity and expiration date.}
+
+\term{DataMatrix}{Two-dimensional barcode used to encode structured product information.}
+
+\term{Delta}{Signed difference in raw weight between observations; positive for entry or negative for exit after orientation correction.}
+
+\term{GTIN}{Global Trade Item Number, identifying a trade item or product.}
+
+\clearpage
+
+% Original page 24
+
+\term{HX711}{Load-cell amplifier and digital measurement interface used for raw weight readings.}
+
+\term{MQTT}{Publish/subscribe message protocol used between sensors and backend through a broker.}
+
+\term{Reed switch}{Magnetic switch used to detect the door position.}
+
+\term{Tare}{The zero/reference reading against which a net weight is evaluated.}
+
+\term{Serial number}{Identifier of a particular box, used with its GTIN to distinguish it within the workflow.}
+
+\term{REST API}{HTTP interface through which the web layer queries sensor, inventory and alert data or submits scans.}
+
+\term{LAN}{Local area network, used for access to the cabinet from a PC or phone.}
+
+\section{Bibliography}
+
+The following resources are recommended for maintaining the components. The project sources and archived test evidence are the primary references for this specific integrated release.
+
+
+\subsection{Further reading}
+
+\term{[1] SmartStock project repository}{\url{https://github.com/ebarrach/SmartStock} --- source code and project history.}
+
+\term{[2] Scala documentation}{\url{https://docs.scala-lang.org/} --- Scala language, collections and pattern matching.}
+
+\term{[3] Akka documentation}{\url{https://doc.akka.io/} --- Typed Actors, messaging, timers and testing. Refer to the version used by the project.}
+
+\term{[4] Eclipse Mosquitto and Paho}{\url{https://mosquitto.org/} and \url{https://eclipse.dev/paho/} --- MQTT broker and client libraries.}
+
+\term{[5] GS1 standards}{\url{https://www.gs1.org/} --- GS1 DataMatrix and application identifiers.}
+
+\term{[6] Node.js documentation}{\url{https://nodejs.org/docs/} --- HTTP server and development runtime.}
+
+\term{[7] Arduino and Phidgets documentation}{\url{https://docs.arduino.cc/} and \url{https://www.phidgets.com/} --- board interfaces and sensor libraries.}
+
+\clearpage
+
+% Original page 25
+
+\subsection{Resources to address prerequisites}
+
+A new developer should be comfortable with basic Scala constructs, Actor messaging, JSON, HTTP, JavaScript modules, MQTT and the physical sensors. Learn these incrementally through the relevant project component rather than trying to modify the whole system at once.
+
+
+\begin{enumerate}
+
+\item Run the web and integrated tests to establish a working baseline.
+
+\item Read the Actor protocols and write a focused test for a new behaviour.
+
+\item Use an isolated broker and synthetic events to understand the message flow.
+
+\item Study the actual hardware manuals before changing wiring or calibration.
+
+\item Run the appropriate physical acceptance tests after software verification.
+
+\end{enumerate}
+
+\section{Index}
+
+\par\noindent{\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.40998\linewidth}>{\raggedright\arraybackslash}p{0.54425\linewidth}}
+
+\toprule
+
+\textbf{Topic} & \textbf{Sections / pages} \\ \midrule
+
+Actors, Manager and workflow & 2.1.8, 2.2, 2.2.1, 2.4.2 --- 11--13, 16--17 \\ \hline
+
+API: inventory, scans, alerts, sensor data & 2.5--2.5.2 --- 18--20 \\ \hline
+
+Arduino, HX711, Reed switch, Phidget & 2.6--2.6.2 --- 20--23 \\ \hline
+
+Build, launcher and deployment & 2.1.6--2.1.7, 2.6.1 --- 9--10, 21 \\ \hline
+
+DataMatrix, GTIN and serial & 2.1.1, 2.2.1, 2.4.2 --- 6, 13, 17 \\ \hline
+
+Door timer and state & 2.2, 2.4.2, 2.6.2 --- 12, 16, 22--23 \\ \hline
+
+MQTT events and authentication & 2.1.8, 2.3.1, 2.4.2, 2.6.1 --- 11, 14, 17, 21 \\ \hline
+
+Repository and dependencies & 2.1.1, 2.1.6, 2.4.1 --- 4--5, 9, 15 \\ \hline
+
+Test evidence, limitations and future plans & 2.5, 6.1 --- 18, 26--27 \\ \hline
+
+Weight calibration and filtering & 2.3.1, 2.6.2 --- 14, 22--23 \\ \bottomrule
+
+\end{tabular}}\par
+
+\clearpage
+
+% Original page 26
+
+\section{Appendices}
+
+\subsection{Appendix A: Future plans}
+
+The following priorities are recommendations for continuing development, not features claimed to be complete. Before extending the project, record the exact revision and validate the changes already made for the final demonstration.
+
+
+\par\noindent{\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.09725\linewidth}>{\raggedright\arraybackslash}p{0.42524\linewidth}>{\raggedright\arraybackslash}p{0.40886\linewidth}}
+
+\toprule
+
+\textbf{Priority} & \textbf{Proposed improvement} & \textbf{Reason} \\ \midrule
+
+High & Pair scans and movements in either order with expiry and one-time consumption. & Correctly handle removal before scanning, without reusing stale events. \\ \hline
+
+High & Persist batches, serials and movement history atomically. & Prevent restart-related loss and inconsistent duplicate checks. \\ \hline
+
+High & Expose all batches with exact quantity and expiration. & Remove ambiguity caused by GTIN aggregates when several lots exist. \\ \hline
+
+High & Secure configuration and web access; use trusted HTTPS for camera. & Keep credentials private and avoid unauthenticated external access. \\ \hline
+
+High & Improve sensor initial synchronization, reconnection and failure detection. & Recover current door and weight state; identify stale data. \\ \hline
+
+Medium & Calibrate load cell with known masses and measure repeatability. & Provide dependable grams or kilograms and reduce false movements. \\ \hline
+
+Medium & Add operation IDs and confirmations. & Distinguish accepted scans from confirmed stock updates and rejected operations. \\ \hline
+
+Medium & Improve validation of multi-box and ambiguous movements. & Prevent a physical movement from being assigned to an unrelated scan. \\ \bottomrule
+
+\end{tabular}}\par
+
+A production-oriented edition would also require documented threat modelling, data durability, recovery procedures, device supervision and validation against operational requirements. None of these are guaranteed by the course prototype.
+
+
+\clearpage
+
+% Original page 27
+
+\term{Final acceptance checklist}{Run the following checks after rebuilding the actual final Git revision. Record the date, revision, hardware, expected result and observed result for each test.}
+
+\par\noindent{\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.32989\linewidth}>{\raggedright\arraybackslash}p{0.62434\linewidth}}
+
+\toprule
+
+\textbf{Scenario} & \textbf{Acceptance criterion} \\ \midrule
+
+Startup and restart & Arduino/Pi connect without repeated manual reconnection. Current door and weight become available; unknown states are explicit. \\ \hline
+
+Empty platform and known mass & Zero net display at tare; known mass within an agreed error tolerance; no negative displayed weight. \\ \hline
+
+Scan then add; scan then remove & Exactly one confirmed stock operation with correct sign, lot, serial, quantity and history. \\ \hline
+
+Remove then scan & Updated workflow accepts the correct pair once within the 90-second window, if enabled. Expired pairs never change stock. \\ \hline
+
+Duplicate scan or movement & No repeated addition; no invalid exit or negative quantity. \\ \hline
+
+Door operation & Opening/closing reflected promptly; 60-second alert; closure clears the alert. Measure delay. \\ \hline
+
+Temperature/humidity & Plausible readings and alerts; unplugging/reconnecting tested. \\ \hline
+
+Phone access & Same-network LAN access; photo/manual scan in HTTP mode; camera behaviour documented for trusted HTTPS. \\ \hline
+
+Service interruption & No silent success for lost operations; known restart limitations observed; clean shutdown releases ports. \\ \bottomrule
+
+\end{tabular}}\par
+
+The archived software checks are useful evidence of integration, but simulation cannot prove actual weight stability, correct Reed polarity, network latency or camera compatibility. Repeat the regression suite and hardware checklist on the final demonstrable release.
+
+
+The project should be handed over with the matching source, runtime, configuration instructions, User Guide and Programmer Guide. Keep passwords outside the distribution and document how to generate or configure credentials securely.
+
+
+\end{document}

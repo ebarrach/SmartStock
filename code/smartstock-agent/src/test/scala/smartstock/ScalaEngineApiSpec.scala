@@ -27,6 +27,17 @@ class ScalaEngineApiSpec extends ScalaTestWithActorTestKit with AnyWordSpecLike 
       var actor = spawn(InventoryActor(store))
       var server = new ApiServer(actor)(system)
       server.start()
+
+      /** Calls the live fixture API and decodes its JSON response.
+        * @param method
+        *   HTTP method for the request.
+        * @param path
+        *   Route on the test server.
+        * @param body
+        *   JSON request body or null.
+        * @return
+        *   HTTP status and parsed response.
+        */
       def request(method: String, path: String, body: JsValue = JsNull): (Int, JsValue) = {
         val builder = HttpRequest
           .newBuilder(URI.create(s"http://127.0.0.1:${server.port}$path"))
@@ -35,6 +46,17 @@ class ScalaEngineApiSpec extends ScalaTestWithActorTestKit with AnyWordSpecLike 
         val response = client.send(builder.build(), HttpResponse.BodyHandlers.ofString())
         response.statusCode() -> response.body().parseJson
       }
+
+      /** Builds a versioned synthetic event with a unique ID.
+        * @param kind
+        *   Event discriminator.
+        * @param seq
+        *   Fixture sequence number.
+        * @param data
+        *   Event-specific payload.
+        * @return
+        *   Event envelope to send through the API.
+        */
       def event(kind: String, seq: Int, data: JsObject): JsObject = JsObject(
         "v" -> JsNumber(1),
         "id" -> JsString(UUID.randomUUID().toString),
@@ -45,10 +67,39 @@ class ScalaEngineApiSpec extends ScalaTestWithActorTestKit with AnyWordSpecLike 
         "corr" -> JsNull,
         "data" -> data
       )
+
+      /** Submits an event to the fixture and checks it was accepted.
+        * @param e
+        *   JSON event envelope to post.
+        */
       def send(e: JsObject): Unit = assert(request("POST", "/api/v1/events", e)._1 == 200)
+
+      /** Reads the current state from the HTTP snapshot endpoint.
+        * @return
+        *   Parsed inventory snapshot object.
+        */
       def state: JsObject = request("GET", "/api/v1/snapshot")._2.asJsObject
+
+      /** Reads the fixture batch quantity.
+        * @return
+        *   Current quantity reported by the API.
+        */
       def quantity: Int = state.fields("batches").convertTo[Vector[Batch]].head.quantity
+
+      /** Reads the last reported fan setting.
+        * @return
+        *   Fan power percentage from the latest reading.
+        */
       def fan: Double = state.fields("readings").convertTo[Vector[Reading]].last.value
+
+      /** Builds a temperature event for the thermal engine tests.
+        * @param seq
+        *   Fixture sequence number.
+        * @param value
+        *   Temperature in degrees Celsius.
+        * @return
+        *   Event envelope containing the simulated reading.
+        */
       def temp(seq: Int, value: Double): JsObject =
         event("temperature.measured", seq, JsObject("value" -> JsNumber(value)))
       try {

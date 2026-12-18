@@ -24,22 +24,17 @@ public class StructureCode {
     );
 
     /**
-     * This function writes the directory tree structure to a given file.
-     *
-     * Parameter:
-     * ----------
-     * dirPath (Path): The root directory path to start the tree from.
-     * writer (BufferedWriter): The writer to which the structure will be written.
-     * indent (String): The current indentation level used for subdirectories.
-     *
-     * Return:
-     * -------
-     * None
+     * Writes the directory tree in name order, skipping excluded directories.
      *
      * Version:
      * --------
      * specification: Esteban Barracho (v.1 09/11/25)
      * implement: Esteban Barracho (v.1 09/11/25)
+     *
+     * @param dirPath directory to visit
+     * @param writer output for the current tree
+     * @param indent indentation for entries in this directory
+     * @throws IOException if a directory cannot be read or an entry cannot be written
      */
     private static void writeTree(
             Path dirPath,
@@ -90,14 +85,13 @@ public class StructureCode {
      * The search starts from the current working directory
      * and moves upward until the project root is found.
      *
-     * Return:
-     * -------
-     * Path: The project root directory.
-     *
      * Version:
      * --------
      * specification: Esteban Barracho (v.1 01/10/26)
      * implement: Esteban Barracho (v.1 01/10/26)
+     *
+     * @return the nearest ancestor containing a Git metadata directory
+     * @throws IllegalStateException if no ancestor contains that directory
      */
     private static Path findProjectRoot() {
 
@@ -120,18 +114,14 @@ public class StructureCode {
     }
 
     /**
-     * This function generates the project structure file named 'structure.txt'.
-     *
-     * The file is automatically generated at the root of the Git project.
-     *
-     * Return:
-     * -------
-     * None
+     * Writes a fresh UTF-8 {@code structure.txt} at the Git project root.
      *
      * Version:
      * --------
      * specification: Esteban Barracho (v.3 01/10/26)
      * implement: Esteban Barracho (v.3 01/10/26)
+     *
+     * @throws IOException if the tree cannot be read or the output cannot be written
      */
     public static void generateStructure() throws IOException {
 
@@ -172,7 +162,9 @@ public class StructureCode {
     }
 
     /**
-     * Entry point of the structure generator.
+     * Runs the structure generator and reports failures to the error stream.
+     *
+     * @param args command-line arguments unused by the generator
      */
     public static void main(String[] args) {
 

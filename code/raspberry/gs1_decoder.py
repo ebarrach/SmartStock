@@ -19,6 +19,14 @@ class GS1Error(ValueError):
 
 
 def _normalize(text: str) -> str:
+    """Normalizes scanner framing and GS1 group separators for parsing.
+
+    Args:
+        text: Text returned by the scanner.
+
+    Returns:
+        str: The cleaned code text.
+    """
     text = text.rstrip("\r\n")
     for marker in ("<gs>", "[gs]", "<fnc1>"):
         text = re.sub(re.escape(marker), lambda _: GS, text, flags=re.IGNORECASE)
@@ -33,6 +41,15 @@ def _normalize(text: str) -> str:
 
 
 def _fields(text: str, require_serial: bool = True) -> dict[str, str]:
+    """Extracts the supported GS1 application identifiers.
+
+    Args:
+        text: Normalized GS1 payload to parse.
+        require_serial: Whether the serial identifier is mandatory.
+
+    Returns:
+        dict: Validated field values by application identifier.
+    """
     pairs: list[tuple[str, str]] = []
     if text.startswith("("):
         matches = list(MARKERS.finditer(text))
@@ -100,6 +117,15 @@ def validate_fields(value: dict, require_serial: bool = True) -> dict[str, str]:
 
 
 def decode_gs1(code: str, require_serial: bool = True) -> dict[str, str]:
+    """Validates and decodes the product, lot, expiry and optional serial.
+
+    Args:
+        code: Raw GS1 DataMatrix text.
+        require_serial: Whether the workflow requires a unit identifier.
+
+    Returns:
+        dict: Product identity and traceability fields.
+    """
     if not isinstance(code, str) or not code:
         raise GS1Error("Code GS1 absent")
     fields = _fields(_normalize(code), require_serial)

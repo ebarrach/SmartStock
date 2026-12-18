@@ -34,7 +34,7 @@ Règle limitée à Java, TCP18119, `LocalSubnet`, profil Privé ; aucune redirec
 ## 3. APK autonome de test local
 
 ```powershell
-cd D:\Projects\Java\SmartStock\code\mobile-app\android
+Set-Location code/Apk/android # Depuis la racine du dépôt
 $env:JAVA_HOME='C:\Users\esteb\.jdks\ms-21.0.12'
 $env:ANDROID_HOME='C:\Users\esteb\AppData\Local\Android\Sdk'
 $env:Path="$env:JAVA_HOME\bin;$env:ANDROID_HOME\platform-tools;$env:Path"

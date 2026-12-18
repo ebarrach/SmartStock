@@ -16,6 +16,17 @@ from uuid import uuid4
 from gs1_decoder import decode_gs1, GS1Error
 
 def api_request(base, path, payload=None, operation=None):
+    """Calls the agent API with the prepared scan and operation identity.
+
+    Args:
+        base (str): Configured agent origin.
+        path (str): Route path below the origin.
+        payload (dict or None): Optional captured fields for POST.
+        operation (str or None): Stable command identity for retries.
+
+    Returns:
+        tuple[int, dict]: HTTP status and decoded response.
+    """
     headers={'Content-Type':'application/json'}
     if operation: headers['X-Command-Id']=operation
     request=Request(base+path,data=None if payload is None else json.dumps(payload).encode('utf8'),headers=headers)
@@ -25,6 +36,15 @@ def api_request(base, path, payload=None, operation=None):
         return error.code,json.load(error)
 
 def content(raw, content_type):
+    """Extracts the raw GS1 text from a supported HTTP request body.
+
+    Args:
+        raw (bytes): Body bytes from the scanner request.
+        content_type (str): Request media type.
+
+    Returns:
+        str: Code text with separators preserved.
+    """
     text=raw.decode('utf8',errors='strict')
     if content_type.split(';')[0]=='application/json':
         values=json.loads(text)
@@ -43,13 +63,36 @@ def content(raw, content_type):
     return result
 
 def make_server(base, port=8083, token=None):
+    """Creates the local USB scan gateway with explicit operation arming.
+
+    Args:
+        base (str): Agent API origin.
+        port (int): Port bound to loopback, or zero to allocate it.
+        token (str): Recipe token used in local gateway routes.
+
+    Returns:
+        ThreadingHTTPServer: Gateway handling one API target.
+    """
     token=token or secrets.token_urlsafe(24)
     sessions={}
     lock=threading.Lock()
     prefix='/'+token
     class Handler(BaseHTTPRequestHandler):
-        def log_message(self,*_args): pass
+        def log_message(self,*_args):
+            """Suppresses the default HTTP request logging for scan routes.
+
+            Args:
+                *args: HTTP server format string and arguments.
+            """
+            pass
         def send(self,status,value,html=False):
+            """Sends an HTML or JSON response for the current gateway request.
+
+            Args:
+                status (int): HTTP status code.
+                value (str or dict): HTML text or JSON payload.
+                html (bool): Whether to encode the result as HTML.
+            """
             data=value.encode('utf8') if html else json.dumps(value,ensure_ascii=False).encode('utf8')
             self.send_response(status)
             self.send_header('Content-Type','text/html; charset=utf-8' if html else 'application/json; charset=utf-8')
@@ -59,6 +102,7 @@ def make_server(base, port=8083, token=None):
             self.send_header('X-Content-Type-Options','nosniff')
             self.end_headers();self.wfile.write(data)
         def do_GET(self):
+            """Serves the recipe page and gate status for supported gateway paths."""
             if self.path=='/health':
                 try: status,data=api_request(base,'/api/v1/scan-only-test');self.send(status,data)
                 except (URLError,TimeoutError,OSError):self.send(503,{'code':'api_unavailable'})
@@ -80,6 +124,7 @@ def make_server(base, port=8083, token=None):
                 self.send(200,page+'</body></html>',True)
             else:self.send(404,{'code':'not_found'})
         def do_POST(self):
+            """Arms a scan operation or forwards a decoded scan to the agent."""
             try:
                 size=int(self.headers.get('Content-Length','0'))
                 if not 0<size<=8192:raise ValueError('Taille invalide')
@@ -105,6 +150,7 @@ def make_server(base, port=8083, token=None):
     return server
 
 def main():
+    """Runs the USB gateway using the configured loopback port and API."""
     base=os.environ.get('SMARTSTOCK_API_URL','http://127.0.0.1:18119').rstrip('/')
     server=make_server(base,int(os.environ.get('SMARTSTOCK_QRBOT_PORT','8083')))
     print(f'Passerelle USB locale http://127.0.0.1:{server.server_port}/{server.recipe_token}',flush=True)

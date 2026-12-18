@@ -1,0 +1,12 @@
+flowchart TD
+    accTitle: Stock movement correlation
+    accDescr: Confirmation requires compatible observations for the same batch and operation. An isolated observation records no movement.
+    scan["DataMatrix detected"]
+    weight["Weight change"]
+    match["Correlation"]
+    movement["Single movement"]
+    wait["No movement"]
+    scan --> match
+    weight --> match
+    match -->|"valid pair"| movement
+    match -->|"observation alone"| wait

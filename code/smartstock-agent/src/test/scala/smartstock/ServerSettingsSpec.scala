@@ -13,18 +13,42 @@ import java.util.UUID
 import spray.json._
 
 class ServerSettingsSpec extends ScalaTestWithActorTestKit with AnyWordSpecLike {
+
+  /** Generates a new settings command identity.
+    * @return
+    *   A random UUID string.
+    */
   private def id = UUID.randomUUID().toString
   private val now = Instant.parse("2026-11-26T18:00:00Z")
   private val clock = Clock.fixed(now, ZoneOffset.UTC)
   private val product = Product("p", "Nom reel du produit", "07613421008642", 10, 5)
   private val batch = Batch("b", "p", "cabinet", 2, "2020-01-01", Some("LOT"), "inventoried")
   private val initial = Inventory(products = Vector(product), batches = Vector(batch))
+
+  /** Runs a settings mutation expected to succeed at the fixture clock.
+    * @param s
+    *   Initial inventory snapshot.
+    * @param op
+    *   Settings operation to apply.
+    * @return
+    *   Inventory after the settings change.
+    */
   private def run(s: Inventory, op: InventoryOperation): Inventory =
     InventoryRules.execute(s, op, id, clock).toOption.get
   "Les parametres canoniques" should {
     "ne pas publier le mode lorsque son ecriture echoue" in {
       val actor = spawn(InventoryActor(new InventoryStore {
+
+        /** Supplies the initial snapshot for a settings failure fixture.
+          * @return
+          *   Initial inventory and server settings.
+          */
         def load(): Inventory = initial
+
+        /** Simulates the failure of a settings write.
+          * @param state
+          *   Snapshot that would have been persisted.
+          */
         def save(state: Inventory): Unit = throw new java.io.IOException("test")
       }))
       val reply = createTestProbe[Either[DomainError, Inventory]]()
@@ -130,6 +154,17 @@ class ServerSettingsSpec extends ScalaTestWithActorTestKit with AnyWordSpecLike 
       val server = new ApiServer(actor)(system)
       server.start()
       val client = HttpClient.newHttpClient()
+
+      /** Issues a versioned API request to exercise the settings contract.
+        * @param path
+        *   Route below the versioned API.
+        * @param method
+        *   HTTP method to send.
+        * @param data
+        *   JSON payload for the request.
+        * @return
+        *   HTTP result of the settings request.
+        */
       def request(path: String, method: String, data: JsValue) = client.send(
         HttpRequest
           .newBuilder(URI.create(s"http://127.0.0.1:${server.port}/api/v1$path"))
@@ -141,6 +176,17 @@ class ServerSettingsSpec extends ScalaTestWithActorTestKit with AnyWordSpecLike 
       )
       val op = id
       val capture = id
+
+      /** Constructs a synthetic sensor observation for the settings tests.
+        * @param kind
+        *   Event discriminator.
+        * @param seq
+        *   Source sequence number.
+        * @param data
+        *   Fields carried by the observation.
+        * @return
+        *   Versioned fixture event envelope.
+        */
       def envelope(kind: String, seq: Int, data: Map[String, JsValue]) = JsObject(
         "v" -> JsNumber(1),
         "id" -> JsString(id),
