@@ -1,0 +1,14 @@
+flowchart TD
+    accTitle: Composants logiciels et stockage
+    accDescr: Le client et la passerelle utilisent le service HTTP. L’inventaire JSON et la file SQLite ont des rôles distincts.
+    app["Client React Native"]
+    api["Service HTTP"]
+    gateway["Passerelle Python"]
+    engine["Inventaire Akka"]
+    json["Inventaire JSON"]
+    sqlite["File SQLite"]
+    app -->|"GET"| api
+    gateway -->|"POST"| api
+    api --> engine
+    engine --> json
+    gateway --> sqlite

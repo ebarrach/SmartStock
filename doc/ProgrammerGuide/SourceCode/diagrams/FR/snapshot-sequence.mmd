@@ -1,0 +1,10 @@
+sequenceDiagram
+    accTitle: Lecture de l’inventaire en mode API
+    accDescr: L’application demande un instantané au service HTTP. Le service lit l’état de l’inventaire et renvoie la réponse pour affichage.
+    participant app as Application
+    participant api as Service HTTP
+    participant inventory as Inventaire Akka
+    app->>api: GET /api/v1/snapshot
+    api->>inventory: InventoryActor.Get
+    inventory-->>api: État courant
+    api-->>app: Instantané JSON

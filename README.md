@@ -1,316 +1,381 @@
-# SmartStock
-Smart Medication Cabinet
-------------------------------------------------------------
-📘 Official Documentation
-------------------------------------------------------------
+# SmartStock — Smart Medication Cabinet
 
-The project includes official documentation available in the `/doc/` directory:
+SmartStock is a connected medication cabinet developed at the **University of Namur (UNamur)**. It combines DataMatrix identification, sensor measurements and event-driven software to manage medication stock, monitor storage conditions and provide traceability through Android and web interfaces.
 
-- 📙 **User Guide**
-  [doc/UserGuide/PDF/UserGuide.pdf](doc/UserGuide/PDF/UserGuide.pdf)
+**Academic project — Mobile and Ambient Computing.** Hardware integration and acceptance must be distinguished from software simulation and automated testing.
 
-- 🛠️ **Programmer Guide**
-  [doc/ProgrammerGuide/PDF/ProgrammerGuide.pdf](doc/ProgrammerGuide/PDF/ProgrammerGuide.pdf)
+[![CI — Quality and Tests](https://github.com/ebarrach/SmartStock/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/ebarrach/SmartStock/actions/workflows/ci.yml)
+[![Qodana — Code Quality](https://github.com/ebarrach/SmartStock/actions/workflows/qodana_code_quality.yml/badge.svg?branch=develop)](https://github.com/ebarrach/SmartStock/actions/workflows/qodana_code_quality.yml)
+[![Docs — PDF Guides](https://github.com/ebarrach/SmartStock/actions/workflows/docs.yml/badge.svg)](https://github.com/ebarrach/SmartStock/actions/workflows/docs.yml)
 
-The official guides will be written and maintained by the team in LaTeX.
-For local startup and test commands, see [Quick start](method/DEMARRAGE.md).
+[GitHub Actions](https://github.com/ebarrach/SmartStock/actions) · [Android README](code/Apk/README.md) · [Standalone WebApp README](code/WebApp/README.md) · [Programmer Guide](doc/ProgrammerGuide/PDF/ProgrammerGuide.pdf) · [User Guide](doc/UserGuide/PDF/UserGuide.pdf)
 
-------------------------------------------------------------
-📌 Project Description
-------------------------------------------------------------
+> **CI note:** Status badges report GitHub Actions results, not physical hardware validation. The PDF workflow runs on manual dispatch; no automatic documentation deployment is claimed.
 
-- **Project Name:** SmartStock
-- **Project Type:** Smart medication cabinet / AIoT academic project
-- **Project Purpose:** Automated medication stock management, monitoring and traceability
-- **Target Platform:** Smart cabinet connected to a computer and smartphone application
+## Why SmartStock?
 
-SmartStock is a connected medication cabinet designed to improve medication
-inventory management, monitoring and traceability.
+- **Improve stock visibility:** register products and batches, inspect quantities, and follow stock movements.
+- **Preserve traceability:** correlate DataMatrix readings and weight events with identified operations.
+- **Monitor storage conditions:** capture temperature, humidity and infrared events and report deviations.
+- **Support timely action:** display expiry warnings, operational alerts and replenishment suggestions.
+- **Provide multiple interfaces:** Android application, a React Native browser target and an independent WebApp.
+- **Enable reproducible demonstrations:** isolate mock data and persistent JSON demonstration datasets from hardware operation.
 
-The system identifies medications using their **DataMatrix codes** and automatically
-tracks medication entries and removals from the cabinet.
+## Official documentation
 
-SmartStock also monitors the environmental conditions inside the cabinet,
-including temperature and humidity, and generates alerts when abnormal
-conditions or medication-related issues are detected.
+- [User Guide (PDF)](doc/UserGuide/PDF/UserGuide.pdf)
+- [Programmer Guide (PDF)](doc/ProgrammerGuide/PDF/ProgrammerGuide.pdf)
+- [Quick start and deployment](method/DEMARRAGE.md)
+- [Android application README](code/Apk/README.md)
+- [Web application README](code/WebApp/README.md)
 
-Main features include:
+The official guides are maintained by the team in LaTeX.
 
-- Register medications in the cabinet.
-- Identify medications using DataMatrix codes.
-- View medications currently available in the cabinet.
-- Check the remaining quantity of each medication.
-- Automatically update stock when medications are added or removed.
-- Manage multiple batches of the same medication.
-- Manually correct stock quantities when necessary.
-- Monitor cabinet temperature and humidity.
-- Detect object movement using an infrared sensor.
-- Generate alerts when temperature or humidity is abnormal.
-- Notify users when medications are approaching their expiration dates.
-- Alert users when medications have expired.
-- Detect sensor failures.
-- View the history of medication additions and removals.
-- View system and medication alerts.
-- Access information from a computer or smartphone.
-- Keep information updated after each operation.
-- Preserve stored data after the application is restarted.
+## Project description
 
-The ecosystem also includes an **emergency bag**, connected over **Bluetooth/BLE**,
-while the cabinet uses **Wi-Fi**. The current embedded reference is the
-**Raspberry Pi 3 Model B**. DataMatrix is the current identification technology;
-older NFC or Raspberry Pi 4 references in historical documents do not define the
-current architecture.
+- **Project name:** SmartStock
+- **Project type:** Connected medication cabinet / academic AIoT system
+- **Institution:** University of Namur — Faculty of Computer Science
+- **Platforms:** Raspberry Pi-based cabinet, Android and web interfaces
+- **Core technologies:** Scala/Akka, React Native, TypeScript, Node.js, Python, MQTT, REST/OpenAPI and JSON
 
-### Current implementation
+## Key features and implementation status
 
-The feature list above describes the product scope. The software foundation
-currently provides a persistent product and batch inventory, stock movements,
-environmental readings, alerts and an HTTP API. DataMatrix and weight events are
-correlated using a shared operation identifier; commands and retries are
-deduplicated to avoid recording the same movement twice.
+SmartStock identifies medication using DataMatrix codes and correlates identification events with weight measurements to support stock operations. The cabinet monitors environmental conditions and provides information through a smartphone or computer.
 
-The autonomous **Scala/Akka engine** confirms stock operations and computes
-temperature-based fan decisions, including hysteresis. The tested withdrawal
-scenario is:
+The project covers:
+
+- Product registration, medication identification and management of multiple batches.
+- Stock consultation, additions, withdrawals and manual quantity corrections.
+- Movement history and medication traceability.
+- Temperature, humidity, weight and infrared sensing.
+- Alerts for abnormal environmental conditions, approaching expiration dates, expired medication and sensor failures.
+- Inventory analysis and replenishment suggestions in the Android application and its browser variant. Suggestions do not automatically place supplier orders.
+- Explicit demonstration modes and communication with the cabinet through the implemented interfaces.
+
+The emergency bag is an architectural extension intended to communicate over Bluetooth Low Energy (BLE), while the cabinet uses Wi-Fi. Its network interface is prepared, but the physical bag and its complete operational workflow have not been developed. The current embedded reference is the Raspberry Pi 3 Model B; older NFC and Raspberry Pi 4 references in historical documents do not describe the current design.
+
+## Software architecture
+
+The repository contains two independently runnable implementations. They share the SmartStock project objectives, but do not share a live inventory or a single Scala runtime.
+
+```mermaid
+flowchart TD
+    H[Cabinet hardware and sensor events]
+    H -->|MQTT / configured interfaces| A[SmartStock Agent — Scala/Akka]
+    H -->|MQTT / configured interfaces| W[Web Scala engine]
+    A --> J[(Persistent JSON store)]
+    A <-->|HTTP API| M[React Native Android application]
+    A <-->|HTTP API / proxy| B[React Native browser variant]
+    W <-->|HTTP API| N[Node.js proxy]
+    N <-->|HTTP| U[Standalone WebApp]
+    W --> I[In-memory inventory]
+```
+
+The diagram represents logical interfaces, not a requirement to connect both implementations to the same hardware simultaneously. Only connect both to the same MQTT broker intentionally.
+
+| Component | Android / browser variant | Standalone WebApp |
+| --- | --- | --- |
+| Directory | `code/Apk/` | `code/WebApp/` |
+| Interface | React Native, React, TypeScript | Browser JavaScript, Node.js proxy |
+| Scala backend | `code/smartstock-agent/` | `code/WebApp/scala/` |
+| Inventory | Persistent JSON store in API mode | In-memory stock |
+| Browser development port | 5173 | 5173 |
+| Default Scala API port | 8081 | 18119 |
+| Demonstration | Offline simulated data or separate API demo store | Local simulated broker for integration tests |
+
+The Android module also provides a browser build using shared React Native screens. This is distinct from the standalone WebApp. Both browser servers use port 5173 by default; run them separately or configure different ports.
+
+### Event processing and persistence
+
+The Android application's Scala/Akka agent separates event correlation, inventory management, API transport and thermal decisions. DataMatrix and weight events are correlated using a shared operation identifier. Stable command identifiers and deduplication protect against repeated stock operations. The agent also computes temperature-based fan decisions with hysteresis.
+
+A tested software withdrawal scenario is:
 
 ```text
-weight change + DataMatrix detection
-→ Scala stock validation
-→ stock 40 → 39
-→ one persisted stock movement
+Weight change + DataMatrix detection
+  -> Scala stock validation
+  -> Stock 40 -> 39
+  -> One persisted stock movement
 ```
 
-The mobile application supports both explicitly simulated data and the real API.
-Physical sensor drivers, calibration, fan actuation, BLE and native-device
-acceptance still require validation on the actual equipment. Software tests do
-not constitute proof of physical integration.
+The standalone WebApp retains its own Scala inventory behavior in memory. Its medication name catalog is stored in `code/WebApp/web/data/medication-names.json`, with an optional override through `SMARTSTOCK_NAMES_FILE`. This catalog is not a persistent stock database.
 
-------------------------------------------------------------
-🧱 Code Content
-------------------------------------------------------------
+## Project structure
 
-- **Code Directory:** `code/`
+```text
+SmartStock/
+├── .github/                 GitHub workflows and repository configuration
+├── code/
+│   ├── Apk/                 Android application and React Native browser variant
+│   ├── WebApp/              Standalone Web application
+│   │   ├── web/             Node proxy and browser interface
+│   │   ├── scala/           Web Scala engine and runtime
+│   │   ├── materiel/        Web-specific hardware sources
+│   │   ├── scripts/         Launcher scripts
+│   │   └── tests/           Integration tests
+│   ├── smartstock-agent/    Scala/Akka service used by the APK
+│   ├── demo-data/           Versioned JSON demonstration dataset
+│   ├── shared/              API and event contracts
+│   ├── arduino/             Arduino firmware
+│   ├── raspberry/           Raspberry Pi hardware integration
+│   ├── gateway/             Event emission, calibration and durable replay
+│   ├── connectivity/        Communication and contract tests
+│   └── tools/               Build, startup and integration scripts
+├── doc/                     Official documentation
+├── method/                  Analysis, design and implementation documentation
+├── structure.txt            Repository structure reference
+└── README.md
+```
 
-The project is divided into several components:
+The tree is a summary of the main components, not an exhaustive file listing.
 
-- **Mobile Application:**
-  [code/Apk/](code/Apk/)
-  React Native / TypeScript application used to access SmartStock information,
-  medication inventory, alerts and cabinet status. A repository abstraction
-  allows the same screens to use mock data or the HTTP API.
+## Getting started
 
-- **Web Application:**
-  [code/WebApp/](code/WebApp/README.md)
-  Browser dashboard and DataMatrix scanner with the matching Node proxy and Scala/Akka API.
-  Run `.\code\WebApp\lancer-smartstock.ps1` from the repository root.
+### Requirements
 
-- **SmartStock Agent:**
-  [code/smartstock-agent/](code/smartstock-agent/)
-  Scala-based intelligent system responsible for processing events,
-  coordinating SmartStock logic and communication between components.
-  The Scala/Akka agent remains an event intermediary, with separate components
-  for correlation, inventory persistence, API transport and thermal decisions.
+- JDK 21 and sbt for Scala development and rebuilding the engines.
+- Node.js 22.12 or newer and npm for the Android module; the standalone WebApp requires Node.js 20 or newer.
+- Android SDK, platform-tools (ADB) and a configured Android device or emulator for native development.
+- Python and the relevant dependencies for gateway and connectivity tests.
+- PowerShell for the Windows launch commands below.
 
-- **Shared API:**
-  [code/shared/api/openapi.yaml](code/shared/api/openapi.yaml)
-  OpenAPI specification defining communication interfaces between
-  SmartStock components. Shared examples are in `code/shared/api/examples/`,
-  and versioned event contracts are in `code/shared/events/`.
+All commands in the following quick-start sections start from the repository root unless otherwise indicated.
 
-- **Raspberry Pi Gateway:**
-  [code/gateway/](code/gateway/)
-  Event emitter with a durable SQLite outbox, stable identifiers, replay support,
-  calibration tooling and a prepared systemd service definition.
+### 1. Standalone WebApp
 
-- **Connectivity and Tools:**
-  `code/connectivity/` and `code/tools/`
-  Protocol and contract checks and integration smoke tests.
+```powershell
+.\code\WebApp\lancer-smartstock.ps1
+```
 
-Main technologies used in the project include:
+Enter the Raspberry Pi address and MQTT password when prompted. The launcher starts the Scala runtime and Node proxy and prints the browser URL, normally <http://localhost:5173>. The Scala API uses `127.0.0.1:18119` by default.
 
-- Scala
-- Akka
-- React Native
-- TypeScript
-- Raspberry Pi
-- DataMatrix
-- Infrared sensors
-- Temperature and humidity sensors
-- REST / OpenAPI
-- Python / SQLite
-- Wi-Fi / Bluetooth BLE
+Use `-Lan` to expose the Web server to the local network. Camera access from another device requires a trusted HTTPS origin. Stop the launcher with Ctrl+C.
 
-------------------------------------------------------------
-🚀 How to Run the Project
-------------------------------------------------------------
+The browser files are served directly from `web/public/`; no frontend bundle step is required. The bundled Scala runtime allows startup without sbt. Use the launcher option `-Recompiler` with sbt installed to rebuild it, or run `sbt package` in `code/WebApp/scala/` to build a candidate without replacing the bundled runtime.
 
-The project is currently under development.
+See the [WebApp README](code/WebApp/README.md) for further details.
 
-Each SmartStock component has its own development environment and dependencies.
+### 2. Android application and Scala agent
 
-### SmartStock Agent
+The Android module supports explicit offline demonstration data and a real HTTP API. The following Windows example starts a separate API demonstration service on port 18120, leaving the standalone WebApp API port available.
 
-The Scala agent is located in:
+Build the agent:
 
-`code/smartstock-agent/`
+```powershell
+Push-Location code/smartstock-agent
+sbt assembly
+Pop-Location
+```
 
-Requirements:
+Start the API with an isolated demonstration data directory:
 
-- JDK 21
-- sbt
+```powershell
+.\code\tools\Start-PhoneServer.ps1 -Mode Demo -Port 18120 -DataDirectory 'build/recette-consolidation-demo'
+```
 
-From the SmartStock agent directory:
+To use the versioned demonstration dataset instead, stop the service and copy the JSON files into a separate working directory before starting it:
 
-```bash
-cd code/smartstock-agent
+```powershell
+New-Item -ItemType Directory -Force -Path .\build\demo-local
+Copy-Item .\code\demo-data\*.json .\build\demo-local\
+.\code\tools\Start-PhoneServer.ps1 -Mode Demo -Port 18120 -DataDirectory 'build/demo-local'
+```
+
+The versioned dataset is a demonstration snapshot, not a shared live database. Keep runtime writes separate from the reference files.
+
+In another terminal, install the mobile dependencies and start Metro:
+
+```powershell
+cd code/Apk
+npm ci
+npm start
+```
+
+In a further terminal, launch the Android application:
+
+```powershell
+cd code/Apk
+npm run android
+```
+
+For a USB-connected Android phone with USB debugging enabled, forward the API port:
+
+```powershell
+adb devices
+adb reverse tcp:18120 tcp:18120
+```
+
+Select API mode in the application connection settings and use `http://127.0.0.1:18120`. For an emulator, the host is normally reachable at `10.0.2.2`. For network deployment, configure a reachable API address and the appropriate HTTPS and firewall settings.
+
+The connection profile and Demo/API selection are retained across restarts. `apiBaseUrl` in `code/Apk/app.json` defines the initial choice when no saved configuration exists; `null` selects simulated data. API mode refreshes every five seconds and does not silently fall back to mock data when communication fails.
+
+### 3. React Native browser variant
+
+Start the APK agent on its default port 8081 for the standard Vite proxy configuration, then run:
+
+```powershell
+cd code/Apk
+npm ci
+npm run web
+```
+
+Open <http://127.0.0.1:5173> and select `/agent` as the API address. The development proxy forwards requests to `http://127.0.0.1:8081`. Use `npm run build:web` for the browser build. Production hosting requires an appropriate HTTPS proxy or API CORS configuration. Native camera and BLE features are not exposed by this browser variant.
+
+### 4. Scala agent — direct startup
+
+From `code/smartstock-agent/`:
+
+```sh
 sbt compile
-sbt run
-```
-
-To explicitly select the HTTP service entry point:
-
-```bash
 sbt "runMain smartstock.ServiceMain"
 ```
 
-Alternatively, build and run the standalone JAR with a simulated initial inventory:
+Alternatively:
 
-```bash
+```sh
 sbt assembly
 java -jar target/scala-2.13/smartstock-agent.jar --demo
 ```
 
-`--demo` seeds an empty data store with demonstration stock. Omit it for an
-unseeded inventory. The service listens on `127.0.0.1:8081` by default:
+The `--demo` option seeds an empty store with demonstration stock. The default service address is `127.0.0.1:8081`.
 
-- Health: `http://127.0.0.1:8081/api/v1/health`
-- Inventory snapshot: `http://127.0.0.1:8081/api/v1/snapshot`
+- Health: <http://127.0.0.1:8081/api/v1/health>
+- Snapshot: <http://127.0.0.1:8081/api/v1/snapshot>
 
-Environment variables include:
+Configuration includes `SMARTSTOCK_DATA`, `SMARTSTOCK_BIND`, `SMARTSTOCK_PORT`, `SMARTSTOCK_CORRELATION_MS` (default 5000) and `SMARTSTOCK_WEIGHT_TOLERANCE_GRAMS` (default 0.5). Temperature and humidity limits are configured through `SMARTSTOCK_TEMP_MIN`, `SMARTSTOCK_TEMP_MAX`, `SMARTSTOCK_HUMIDITY_MIN` and `SMARTSTOCK_HUMIDITY_MAX`. Prefer the startup guide for current storage paths and deployment options.
 
-| Variable | Purpose | Default |
-| --- | --- | --- |
-| `SMARTSTOCK_DATA` | Persistent inventory file | `data/inventory.json` |
-| `SMARTSTOCK_BIND` | Listening address | `127.0.0.1` |
-| `SMARTSTOCK_PORT` | HTTP port | `8081` |
-| `SMARTSTOCK_CORRELATION_MS` | DataMatrix/weight correlation window | `5000` |
-| `SMARTSTOCK_WEIGHT_TOLERANCE_GRAMS` | Weight tolerance | `0.5` |
+### Android release
 
-The service also accepts temperature and humidity alert limits through
-`SMARTSTOCK_TEMP_MIN`, `SMARTSTOCK_TEMP_MAX`, `SMARTSTOCK_HUMIDITY_MIN` and
-`SMARTSTOCK_HUMIDITY_MAX`.
+For an Android build without Metro, see the [release and signing instructions](method/DEMARRAGE.md#5-android-autonome-et-wi-fi-local). Keep private signing keys and passwords outside version control. The iOS project is supplied, but requires macOS, Xcode and CocoaPods and is not presented as a validated release.
 
-### Mobile Application
+## Hardware and communication
 
-The React Native application is located in:
+The cabinet combines a Raspberry Pi 3 Model B, Arduino firmware, DataMatrix capture and weight, temperature, humidity and infrared sensing. The gateway provides event emission, a durable SQLite outbox, stable identifiers, replay support, calibration tools and a prepared systemd service definition.
 
-`code/Apk/`
+The [OpenAPI 3.1 specification](code/shared/api/openapi.yaml) documents the shared HTTP contract. The APK agent exposes products, stock, movements, readings, alerts and snapshots under `/api/v1/`. Shared examples and versioned event envelopes are available under `code/shared/`.
 
-Requirements:
+For hardware setup, refer to:
 
-- Node.js 22.12 or newer
-- npm
-- React Native development environment
+- [Gateway README](code/gateway/README.md)
+- [MQTT integration](method/INTEGRATION_MQTT.md)
+- [Wi-Fi and Android](method/WIFI_ANDROID.md)
 
-From the mobile application directory:
+For the WebApp MKR sketch, copy `arduino_secrets.example.h` to the ignored `arduino_secrets.h` and configure network and broker credentials locally. Do not commit credentials.
 
-```bash
-cd code/Apk
-npm install
-npm start
-```
+## Tests and validation
 
-For reproducible installation using the committed lockfile, use `npm ci`.
-Metro uses port **8082**, leaving **8081** for the Scala API.
-For PC, run `npm run web` and open `http://127.0.0.1:5173`; select `/agent`
-in the connection settings to use the development proxy. `npm run build:web`
-builds the same shared React Native screens for the browser.
-In a second terminal, run `npm run android` with an Android SDK and a configured
-emulator or phone. iOS development requires macOS, Xcode and CocoaPods.
-
-Set `apiBaseUrl` in `code/Apk/app.json` to select the HTTP repository;
-`null` keeps explicitly simulated data. The API mode refreshes every five seconds
-and reports communication errors without silently falling back to mock data.
-See the [mobile README](code/Apk/README.md) for device networking and setup.
-
-### API
-
-The communication contract is defined in:
-
-`code/shared/api/openapi.yaml`
-
-The API specification is used as the common interface between the different
-SmartStock software components.
-
-The OpenAPI 3.1 document uses JSON syntax, which is also valid YAML. The HTTP
-service exposes products, stock, movements, readings, alerts and snapshots under
-`/api/v1/`. Write requests use stable command identifiers for idempotency;
-event messages follow the shared versioned envelope.
-
-### Raspberry Pi Gateway
-
-The deployment target is the **Raspberry Pi 3 Model B**. Build the agent JAR on
-the development workstation and follow the
-[gateway instructions](code/gateway/README.md) for event emission, durable replay,
-service configuration and physical acceptance checks.
-
-------------------------------------------------------------
-🧪 Tests and Validation
-------------------------------------------------------------
-
-From `code/smartstock-agent/`:
-
-```bash
-sbt scalafmtCheckAll
-sbt test
-sbt assembly
-```
-
-The integration tests exercise the local Scala/Akka engine through the HTTP API,
-including stock correlation, replay, restart and fan hysteresis. No external engine
-or bridge is required.
-
-From the repository root:
-
-```bash
-python -m pip install -r code/connectivity/requirements-test.txt
-python -m unittest discover -s code/connectivity -v
-python -m unittest discover -s code/gateway -v
-```
-
-`SMARTSTOCK_API_URL` enables contract checks against a running agent.
-`code/tools/integration_smoke.py` exercises the HTTP/Scala-Akka pipeline
-against an explicitly simulated dataset.
+### APK and Scala agent
 
 From `code/Apk/`:
 
-```bash
+```sh
+npm ci
 npm run format:check
 npm run lint -- --max-warnings 0
 npm run typecheck
 npm test -- --runInBand
 ```
 
-Native Android/iOS builds, BLE, physical measurements and hardware operation
-must be verified on their respective platforms.
+From `code/smartstock-agent/`:
 
-Useful technical references:
+```sh
+sbt scalafmtCheckAll
+sbt test
+sbt assembly
+```
+
+The Scala suites cover API behavior, event correlation, inventory persistence, replay, restart and thermal decisions.
+
+### Standalone WebApp
+
+From the repository root:
+
+```sh
+npm --prefix code/WebApp/web test
+node code/WebApp/tests/integration-launcher.mjs
+```
+
+Keep ports 5173 and 18119 free for the launcher integration test. It starts the Web services with a local simulated broker and exercises the Web Scala runtime through the proxy. The Scala suites targeting the APK agent belong to `code/smartstock-agent/`, rather than the independent Web engine.
+
+To check the Web Scala sources, run `sbt package test` from `code/WebApp/scala/`. This does not replace the launcher integration test.
+
+### Connectivity and gateway
+
+From the repository root:
+
+```sh
+python -m pip install -r code/connectivity/requirements-test.txt
+python -m unittest discover -s code/connectivity -v
+python -m unittest discover -s code/gateway -v
+```
+
+`SMARTSTOCK_API_URL` enables contract checks against a running agent. `code/tools/integration_smoke.py` exercises the HTTP/Scala-Akka pipeline with simulated data.
+
+Additional references:
 
 - [MVP acceptance criteria](method/analysis/2026-10-29%20–%20MVP_ACCEPTANCE.md)
-- [Current hardware interfaces](method/INTEGRATION_MQTT.md)
-- [Scala/Akka architecture and concepts](method/design/2026-12-18%20–%20SCALA_ACTORS.md)
+- [Scala/Akka architecture](method/design/2026-12-18%20–%20SCALA_ACTORS.md)
+- [Mobile workflows](method/design/MOBILE_PARCOURS.md)
+- [Replenishment calculations](method/PREVISION.md)
 
-------------------------------------------------------------
-👩‍💻 Academic Context
-------------------------------------------------------------
+## CI/CD and code quality
 
-SmartStock is developed as an academic project at the **University of Namur (UNamur)**.
+Three GitHub Actions workflows are versioned in [`.github/workflows/`](.github/workflows/):
 
-The project focuses on the design and implementation of a mobile and ambient
-computing system combining software development, IoT sensors, embedded
-components and distributed communication.
+| Workflow | Triggers | Checks and output |
+| --- | --- | --- |
+| [`ci.yml`](.github/workflows/ci.yml) | Push to `develop`; pull requests targeting `develop` or `main`; manual dispatch | Scala compile, formatting, tests and assembly; MQTT and USB integration smoke tests; React Native formatting, lint, TypeScript, unit tests, web build and Android standalone test APK; standalone WebApp package, JavaScript and launcher tests; Python connectivity, gateway and Raspberry Pi tests. |
+| [`qodana_code_quality.yml`](.github/workflows/qodana_code_quality.yml) | Push to `develop`; pull requests targeting `develop` or `main`; manual dispatch | JetBrains Qodana static code analysis. Execution depends on the configured `QODANA_TOKEN` and workflow environment. |
+| [`docs.yml`](.github/workflows/docs.yml) | **Manual dispatch only** | Checks that both official PDF guides are nonempty and uploads them as a `guides-pdf` workflow artifact. It does not publish to a website. |
 
-Authors:
+### Overview of the pipeline
+
+```mermaid
+flowchart TD
+    Start["Push to develop / PR to develop or main"]
+    CI["CI — Quality & Tests"]
+    Q["Qodana — static analysis"]
+    S["Scala/Akka: format, compile, test, assembly"]
+    M["React Native: lint, typecheck, unit tests, web and APK builds"]
+    W["WebApp: Scala package, JavaScript and launcher tests"]
+    P["Python: connectivity, gateway and Raspberry Pi tests"]
+    R["Results in GitHub Actions / pull request"]
+    Manual["Manual dispatch"]
+    D["Docs: check PDF files"]
+    A["Upload guides-pdf artifact"]
+
+    Start --> CI
+    Start --> Q
+    CI --> S
+    CI --> M
+    CI --> W
+    CI --> P
+    S --> R
+    M --> R
+    W --> R
+    P --> R
+    Q --> R
+    Manual --> D --> A
+```
+
+The jobs are checks, not a fully automated release pipeline: no container publishing, deployment to a production environment, Play Store upload or automatic merge is defined by these workflows. The diagram does not imply a mandatory sequential gate between jobs.
+
+### Branching and contributions
+
+Development changes are proposed through feature or integration branches and reviewed in pull requests toward `develop`, in line with [CONTRIBUTING.md](CONTRIBUTING.md). The consolidation branch keeps the APK and standalone WebApp separately runnable; merging it is a separate review decision.
+
+## Current limitations and future work
+
+Software tests and demonstration data do not establish full physical integration. Sensor calibration, physical fan actuation, native-device acceptance, BLE and end-to-end hardware operation require validation on the actual equipment. The two applications retain separate stock states; synchronizing them is outside the current consolidation scope.
+
+The emergency bag remains an extension of the architecture rather than a completed physical subsystem. Future improvements could include assisted DataMatrix positioning and capture, dedicated weighing areas for medication storage, and simplified Raspberry Pi network provisioning through a smartphone.
+
+## Academic context
+
+SmartStock is developed at the **University of Namur (UNamur)** as part of the Mobile and Ambient Computing academic project. It combines software engineering, embedded systems, IoT and distributed communication.
+
+### Authors
 
 - Samuel AMANI KINYONGOLO
 - Esteban BARRACHO
@@ -319,40 +384,14 @@ Authors:
 - Pablo ROJAS LOPEZ
 - Ana TELLERIA RODRIGUEZ
 
-The final defense is planned for **January 2027**, with the exact date to be confirmed.
+## License and contributions
 
-------------------------------------------------------------
-📄 License
-------------------------------------------------------------
+SmartStock is a university project. Consult [LICENSE](LICENSE), [CONTRIBUTING.md](CONTRIBUTING.md) and the [`legal/`](legal/) directory before reusing or distributing its code, documentation or visual assets.
 
-This project is distributed under the **Creative Commons Attribution–NoDerivatives 4.0 (CC BY-ND 4.0)** license.
+**License verification required:** at the time this README was prepared, the repository's `LICENSE` file contained only `Exemple`, which is not an operative license text. The previously stated **CC BY-ND 4.0** status must **not** be treated as verified until the repository maintainers and UNamur confirm and publish the applicable terms. In particular, do not assume that contributions automatically assign rights or that a license covers third-party dependencies and branding.
 
-You may:
+Contributors should work on a branch based on `develop`, run the relevant checks, avoid committing credentials or personal data, and open a pull request. Consult the [contribution guide](CONTRIBUTING.md) for the current process.
 
-- Share and redistribute the work with proper attribution.
+## Copyright and notices
 
-You may **not**:
-
-- Modify or distribute modified versions of the work.
-- Remove or alter attribution.
-- Reuse the name “SmartStock” or its visual identity without permission.
-
-For details, see the full license in the `LICENSE` file.
-
-### 📌 Contributions
-
-External contributions are accepted under the following condition:
-
-All submitted contributions (pull requests) are automatically licensed under
-**CC BY-ND 4.0** and must comply with the constraints of the license.
-
-See **`CONTRIBUTING.md`** for the full policy.
-
-### ⚠️ DMCA & Copyright Notice
-
-Any unauthorized reproduction, redistribution or publication of the codebase,
-documentation or the SmartStock application, including source code, assets
-and visual identity, may constitute a copyright violation.
-
-In case of infringement on GitHub or other platforms, a DMCA takedown request
-may be issued to the service provider.
+The project may incorporate third-party dependencies, documentation and visual resources with their own terms. Retain the required attribution and obtain any permissions necessary for redistribution or reuse. Legal enforcement and ownership questions must be handled under the applicable rights and agreements, rather than inferred from the README.

@@ -1,0 +1,12 @@
+\begin{tikzpicture}[ssHead/.style={draw=black!75, fill=black!4, rounded corners=2pt, minimum width=2.75cm, minimum height=.68cm, font=\small}, ssMessage/.style={-{Stealth[length=2mm]}, semithick}]
+\node[ssHead] (app) at (-4.25,0) {App};
+\draw[densely dotted, black!65] (app.south) -- (-4.25,-3.8);
+\node[ssHead] (api) at (0.0,0) {HTTP service};
+\draw[densely dotted, black!65] (api.south) -- (0.0,-3.8);
+\node[ssHead] (inventory) at (4.25,0) {Akka inventory};
+\draw[densely dotted, black!65] (inventory.south) -- (4.25,-3.8);
+\draw[ssMessage] (-4.25,-1.05) -- node[midway, above, font=\footnotesize] {GET /api/v1/snapshot} (0.0,-1.05);
+\draw[ssMessage] (0.0,-1.82) -- node[midway, above, font=\footnotesize] {InventoryActor.Get} (4.25,-1.82);
+\draw[ssMessage, dashed] (4.25,-2.59) -- node[midway, above, font=\footnotesize] {Current state} (0.0,-2.59);
+\draw[ssMessage, dashed] (0.0,-3.3600000000000003) -- node[midway, above, font=\footnotesize] {JSON snapshot} (-4.25,-3.3600000000000003);
+\end{tikzpicture}

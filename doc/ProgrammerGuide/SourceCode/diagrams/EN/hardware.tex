@@ -1,0 +1,16 @@
+% Candidate interfaces. Add pin numbers after electrical acceptance.
+\begin{tikzpicture}[ssBlock/.style={draw=black!75, rounded corners=2pt, fill=black!4, align=center, minimum width=2.75cm, minimum height=.83cm, font=\small}, ssEdge/.style={-{Stealth[length=2mm]}, semithick}, ssLink/.style={font=\footnotesize, fill=white, inner sep=1.6pt}]
+\node[ssBlock] (reader) at (-5.7,0) {DataMatrix\\reader};
+\node[ssBlock] (weight) at (-1.9,0) {Weighing\\module};
+\node[ssBlock] (env) at (1.9,0) {Temperature,\\humidity, IR};
+\node[ssBlock] (door) at (5.7,0) {Arduino /\\door contact};
+\node[ssBlock] (gateway) at (0,-1.9) {Gateway input\\target Pi 3B};
+\node[ssBlock] (service) at (0,-3.8) {Scala service\\and thermal policy};
+\node[ssBlock] (fan) at (5.35,-3.8) {Fan\\actuator};
+\draw[ssEdge, dashed] (reader) -- (gateway);
+\draw[ssEdge, dashed] (weight) -- (gateway);
+\draw[ssEdge, dashed] (env) -- (gateway);
+\draw[ssEdge, dashed] (door) -- (gateway);
+\draw[ssEdge] (gateway) -- node[ssLink, midway] {HTTP} (service);
+\draw[ssEdge, dashed] (service) -- (fan);
+\end{tikzpicture}

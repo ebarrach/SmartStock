@@ -1,0 +1,9 @@
+\begin{tikzpicture}[ssBlock/.style={draw=black!75, rounded corners=2pt, fill=black!4, align=center, minimum width=2.75cm, minimum height=.83cm, font=\small}, ssEdge/.style={-{Stealth[length=2mm]}, semithick}, ssLink/.style={font=\footnotesize, fill=white, inner sep=1.6pt}]
+\node[ssBlock] (dev) at (-4.7,0) {Poste de\\développement};
+\node[ssBlock] (pi) at (0,0) {Raspberry Pi 3B\\JAR / systemd};
+\node[ssBlock] (secure) at (0,-2.0) {Terminaison HTTPS\\locale envisagée};
+\node[ssBlock] (client) at (4.7,-2.0) {Téléphone\\Wi-Fi local};
+\draw[ssEdge, dashed] (dev) -- node[ssLink, midway] {JAR} (pi);
+\draw[ssEdge, dashed] (secure) -- node[ssLink, midway] {loopback} (pi);
+\draw[ssEdge, dashed] (client) -- node[ssLink, midway] {HTTPS} (secure);
+\end{tikzpicture}

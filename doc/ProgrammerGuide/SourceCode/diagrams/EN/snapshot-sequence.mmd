@@ -1,0 +1,10 @@
+sequenceDiagram
+    accTitle: Reading inventory in API mode
+    accDescr: The app requests a snapshot from the HTTP service. The service reads inventory state and returns the response for display.
+    participant app as App
+    participant api as HTTP service
+    participant inventory as Akka inventory
+    app->>api: GET /api/v1/snapshot
+    api->>inventory: InventoryActor.Get
+    inventory-->>api: Current state
+    api-->>app: JSON snapshot

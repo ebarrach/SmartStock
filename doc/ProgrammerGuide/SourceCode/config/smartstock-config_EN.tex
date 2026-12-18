@@ -1,0 +1,30 @@
+% Keep the generated index under the explicit section heading from the template.
+\makeatletter
+\newcommand{\SmartStockIndexLayout}{%
+  \renewenvironment{theindex}{%
+    \setlength{\columnsep}{35pt}%
+    \begin{multicols}{2}%
+    \parindent=0pt\relax
+    \parskip=0pt plus .3pt\relax
+    \let\item\@idxitem
+    \raggedcolumns
+  }{\end{multicols}}%
+}
+\makeatother
+
+\newcommand{\SmartStockTodo}[2]{%
+  \ifSmartStockTodos
+    \par\smallskip\noindent
+    \begingroup\small\textbf{Editorial note #1.}~#2\par\endgroup
+    \smallskip
+  \fi
+}
+% Optional graphics. A missing source is silent in the default PDF.
+\newcommand{\SmartStockScreenshot}[3]{%
+  \IfFileExists{#1}{%
+    \begin{figure}[htbp]
+      \centering\includegraphics[width=\linewidth,height=.52\textheight,keepaspectratio]{#1}
+      \caption{#2}\label{#3}
+    \end{figure}%
+  }{}%
+}
