@@ -4,12 +4,18 @@ import { Text, TextInput } from 'react-native';
 import App from '../App';
 import { MockStockRepository, StockRepository } from '../src/data/repository';
 import { layoutForWidth } from '../src/ui/theme';
-import { cabinetData } from '../src/ui/InventoryScreens';
+import { ActivityScreen, cabinetData } from '../src/ui/InventoryScreens';
 import { saveConnection } from '../src/data/connection';
 jest.mock(
   'react-native-safe-area-context',
   () => require('react-native-safe-area-context/jest/mock').default,
 );
+jest.mock('../src/scanner/CameraPreview', () => ({
+  CameraPreview: () => null,
+}));
+jest.mock('../src/scanner/identifiers', () => ({
+  operationUUID: () => '00000000-0000-4000-8000-000000000001',
+}));
 jest.mock('../src/ui/svg', () => {
   const { View } = require('react-native');
   return {
@@ -35,6 +41,7 @@ jest.mock('../src/ui/icons', () =>
       'RefreshCw',
       'BarChart3',
       'ShoppingCart',
+      'ScanLine',
     ].map(name => [name, () => null]),
   ),
 );
@@ -60,6 +67,35 @@ function text() {
   return JSON.stringify(tree.toJSON());
 }
 
+test('affiche la serie et la presence initiale inconnue dans les mouvements', async () => {
+  const snapshot = await new MockStockRepository().load();
+  await act(async () => {
+    tree.unmount();
+    tree = renderer.create(
+      <ActivityScreen
+        alerts={false}
+        snapshot={{
+          ...snapshot,
+          movements: [
+            {
+              id: 'serial-movement',
+              batchId: 'LOT-C',
+              delta: -1,
+              quantityAfter: 39,
+              occurredAt: '2026-11-26T10:00:00Z',
+              eventId: 'serial-event',
+              serial: 'UNIT-1',
+              initialPresenceUnknown: true,
+            },
+          ],
+        }}
+      />,
+    );
+  });
+  expect(text()).toContain('UNIT-1');
+  expect(text()).toContain('Présence initiale inconnue');
+});
+
 test('restaure une connexion API hors ligne après remontage sans afficher la Démo', async () => {
   await act(async () => tree.unmount());
   await saveConnection({ mode: 'api', url: 'http://192.168.0.3:18099' });
@@ -74,9 +110,12 @@ test('restaure une connexion API hors ligne après remontage sans afficher la D�
     expect(text()).not.toContain('Données simulées');
     expect(text()).toContain('Serveur inaccessible');
     await press('Connexion et paramètres');
-    expect(tree.root.findByType(TextInput).props.value).toBe(
-      'http://192.168.0.3:18099',
-    );
+    expect(
+      tree.root
+        .findAllByType(TextInput)
+        .find(n => n.props.accessibilityLabel.startsWith('Adresse'))!.props
+        .value,
+    ).toBe('http://192.168.0.3:18099');
   } finally {
     globalThis.fetch = oldFetch;
   }
@@ -138,7 +177,9 @@ test('erreur API et reprise sans bascule fictive', async () => {
 });
 test('formulaire de connexion refuse une adresse invalide', async () => {
   await press('Connexion et paramètres');
-  const input = tree.root.findByType(TextInput);
+  const input = tree.root
+    .findAllByType(TextInput)
+    .find(n => n.props.accessibilityLabel.startsWith('Adresse'))!;
   await act(async () => input.props.onChangeText('invalid'));
   await press('Connecter l’API');
   expect(

@@ -18,6 +18,7 @@ class MainApplication : Application(), ReactApplication {
             PackageList(this).packages.apply {
               // Packages that cannot be autolinked yet can be added manually here, for example:
               // add(MyReactNativePackage())
+              add(ScannerFeedbackPackage())
             }
 
         override fun getJSMainModuleName(): String = "index"
@@ -33,6 +34,7 @@ class MainApplication : Application(), ReactApplication {
 
   override fun onCreate() {
     super.onCreate()
+    com.facebook.react.modules.network.OkHttpClientProvider.setOkHttpClientFactory(LocalHttpClientFactory())
     loadReactNative(this)
   }
 }

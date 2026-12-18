@@ -7,7 +7,7 @@ export type Product = Readonly<{
   id: string;
   name: string;
   dataMatrix: string;
-  unitWeightGrams: number;
+  unitWeightGrams: number | null;
   minStock: number;
 }>;
 export type Batch = Readonly<{
@@ -28,6 +28,8 @@ export type Movement = Readonly<{
   kind?: string;
   source?: string;
   reason?: string;
+  serial?: string | null;
+  initialPresenceUnknown?: boolean;
 }>;
 export type Reading = Readonly<{
   kind: string;
@@ -47,6 +49,7 @@ export type Snapshot = Readonly<{
   readings: readonly Reading[];
   alerts: readonly Alert[];
   simulated: boolean;
+  archivedProductIds?: readonly string[];
 }>;
 export interface StockRepository {
   readonly mode: 'simulated' | 'api';
@@ -84,8 +87,8 @@ export function parseSnapshot(value: unknown): Snapshot {
     const p = record(raw);
     if (
       !strings(p, ['id', 'name', 'dataMatrix']) ||
-      !finite(p.unitWeightGrams) ||
-      Number(p.unitWeightGrams) <= 0 ||
+      (p.unitWeightGrams !== null &&
+        (!finite(p.unitWeightGrams) || Number(p.unitWeightGrams) <= 0)) ||
       !Number.isInteger(p.minStock) ||
       Number(p.minStock) < 0
     ) {
@@ -111,7 +114,13 @@ export function parseSnapshot(value: unknown): Snapshot {
       !strings(m, ['id', 'batchId', 'occurredAt', 'eventId']) ||
       !Number.isInteger(m.delta) ||
       !Number.isInteger(m.quantityAfter) ||
-      Number(m.quantityAfter) < 0
+      Number(m.quantityAfter) < 0 ||
+      (m.serial != null &&
+        (typeof m.serial !== 'string' ||
+          m.serial.length < 1 ||
+          m.serial.length > 20)) ||
+      (m.initialPresenceUnknown !== undefined &&
+        typeof m.initialPresenceUnknown !== 'boolean')
     ) {
       throw new Error('Mouvement API invalide');
     }

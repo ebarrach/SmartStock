@@ -27,6 +27,34 @@ final class StockInputs(
     inventory.ask[Either[DomainError, Inventory]](InventoryActor.Execute(op, id, _))
   private def businessId(operationId: String): String =
     UUID.nameUUIDFromBytes((operationId + ":confirmed").getBytes(UTF_8)).toString
+  def confirmationId(operationId: String): String = businessId(operationId)
+
+  /** A producer must provide a real raw delta and the SAME operation/source/batch as the scan. */
+  def submitRaw(input: SensorRecord, deviceSource: String): Future[Either[DomainError, Boolean]] =
+    inventory.ask[Inventory](InventoryActor.Get.apply).flatMap { state =>
+      state.serverSettings.flatMap(_.calibration).filter(_.source == deviceSource) match {
+        case None =>
+          Future.successful(
+            Left(DomainError("calibration_required", "Calibration de cette balance requise", 409))
+          )
+        case Some(model) =>
+          val raw = input.value.convertTo[Double]
+          val grams = raw * model.gramsPerRaw
+          if (!raw.isFinite || !grams.isFinite || grams == 0)
+            Future.successful(Left(DomainError("invalid_weight", "Variation brute invalide")))
+          else
+            submit(
+              input.copy(value =
+                JsObject(
+                  "grams" -> JsNumber(grams),
+                  "rawDelta" -> JsNumber(raw),
+                  "deviceSource" -> JsString(deviceSource),
+                  "calibrationId" -> JsString(model.id)
+                )
+              )
+            )
+      }
+    }
   private def observation(input: SensorRecord): SensorInput = input.kind match {
     case "datamatrix.detected" =>
       ScanInput(
@@ -34,7 +62,10 @@ final class StockInputs(
         UUID.fromString(input.operationId),
         input.source,
         input.batchId,
-        input.value.convertTo[String]
+        input.value match {
+          case obj: JsObject => obj.fields("code").convertTo[String]
+          case other         => other.convertTo[String]
+        }
       )
     case "weight.changed" =>
       WeightInput(
@@ -42,7 +73,10 @@ final class StockInputs(
         UUID.fromString(input.operationId),
         input.source,
         input.batchId,
-        input.value.convertTo[Double]
+        input.value match {
+          case obj: JsObject => obj.fields("grams").convertTo[Double]
+          case value         => value.convertTo[Double]
+        }
       )
   }
   def submit(input: SensorRecord): Future[Either[DomainError, Boolean]] = synchronized {
@@ -52,6 +86,21 @@ final class StockInputs(
         val product = batch.flatMap(b => initial.products.find(_.id == b.productId))
         if (batch.isEmpty || product.isEmpty)
           Future.successful(Left(DomainError("unknown_batch", "Lot inconnu", 404)))
+        else if (
+          input.kind == "datamatrix.detected" && input.value.isInstanceOf[JsObject] && {
+            val metadata = input.value.asJsObject.fields
+            val lot = metadata.get("lot").map(_.convertTo[String]).orElse(batch.get.lotCode)
+            lot.isEmpty || batch.get.lotCode != lot ||
+            metadata.get("expiration").exists(_.convertTo[String] != batch.get.expiresOn) ||
+            initial.batches.count(b =>
+              b.productId == product.get.id && b.location == batch.get.location &&
+                b.expiresOn == batch.get.expiresOn && (b.lotCode == lot || b.id == product.get.dataMatrix + "-" + lot.get)
+            ) != 1
+          }
+        )
+          Future.successful(
+            Left(DomainError("ambiguous_batch", "Lot physique absent, incoherent ou ambigu", 409))
+          )
         else if (
           initial.receipts.contains(businessId(input.operationId)) && !initial.sensorInputs.exists(
             _.id == input.id
@@ -69,7 +118,16 @@ final class StockInputs(
             )
             ._2 match {
             case Left(error) =>
-              Future.successful(Left(DomainError(error.code, "Observation invalide")))
+              Future.successful(
+                Left(
+                  DomainError(
+                    error.code,
+                    if (error.code == "unit_weight_missing")
+                      "Masse unitaire non renseignee : validation scan/poids indisponible"
+                    else "Observation invalide"
+                  )
+                )
+              )
             case Right(_) =>
               execute(RecordSensor(input), input.id).flatMap {
                 case Left(error) => Future.successful(Left(error))
@@ -78,7 +136,9 @@ final class StockInputs(
                 case Right(state) =>
                   val records = state.sensorInputs.filter(r =>
                     r.operationId == input.operationId &&
-                      r.source == input.source && r.batchId == input.batchId
+                      r.source == input.source && r.batchId == input.batchId &&
+                      !state.serverSettings
+                        .exists(s => s.modeEpochMillis > 0 && r.receivedAt <= s.modeEpochMillis)
                   )
                   var correlation = CorrelationState()
                   var candidate: Either[CorrelationError, Option[StockCandidate]] = Right(None)
@@ -103,7 +163,13 @@ final class StockInputs(
                         Some(batch.get.quantity),
                         if (value.delta < 0) "consumption" else "replenishment",
                         input.source,
-                        "sensor-correlation"
+                        "sensor-correlation",
+                        records
+                          .find(_.kind == "datamatrix.detected")
+                          .flatMap(_.value match {
+                            case obj: JsObject => obj.fields.get("serial").map(_.convertTo[String])
+                            case _             => None
+                          })
                       )
                       InventoryRules.execute(
                         state,
@@ -113,7 +179,13 @@ final class StockInputs(
                       ) match {
                         case Left(error) => Future.successful(Left(error))
                         case Right(_) =>
-                          execute(op, businessId(input.operationId)).map(_.map(_ => true))
+                          execute(
+                            ConfirmSensorStock(
+                              op,
+                              state.serverSettings.map(_.modeEpochMillis).getOrElse(0L)
+                            ),
+                            businessId(input.operationId)
+                          ).map(_.map(_ => true))
                       }
                   }
               }

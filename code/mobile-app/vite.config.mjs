@@ -30,7 +30,7 @@ export default defineConfig({
     proxy: {
       '/agent': {
         target:
-          process.env.SMARTSTOCK_API_PROXY_TARGET || 'http://127.0.0.1:8081',
+          process.env.SMARTSTOCK_API_PROXY_TARGET || 'http://127.0.0.1:18119',
         rewrite: p => p.replace(/^\/agent/, ''),
       },
     },

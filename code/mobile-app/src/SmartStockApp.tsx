@@ -29,6 +29,10 @@ import {
 } from './ui/InventoryScreens';
 import { layoutForWidth, theme } from './ui/theme';
 import logo from './assets/logo';
+import { ConnectionProfiles } from './ui/ConnectionProfiles';
+import connectionStorage from './data/connectionStorage';
+import { ServerSettingsPanel } from './ui/ServerSettingsPanel';
+import { ScannerScreen } from './scanner/ScannerScreen';
 import { AnalysisScreen, GradientSurface } from './ui/AnalysisScreen';
 import {
   loadConnection,
@@ -44,6 +48,7 @@ export default function SmartStockApp({
   repository?: StockRepository;
 }) {
   const [graphProduct, setGraphProduct] = useState('');
+  const [scannerOpen, setScannerOpen] = useState(false);
   const [returnScreen, setReturnScreen] =
     useState<Destination>('Tableau de bord');
   const openSuggestions = () => {
@@ -105,6 +110,14 @@ export default function SmartStockApp({
   const connect = async () => {
     try {
       const address = normalizeServer(url, Platform.OS === 'web');
+      const pending = JSON.parse(
+        (await connectionStorage.getItem('native-scanner-pending-v1')) ??
+          'null',
+      );
+      if (pending && pending.baseUrl !== address)
+        throw Error(
+          `Opération en attente sur ${pending.baseUrl} : la résoudre dans Scanner avant de changer de serveur.`,
+        );
       await saveConnection({ mode: 'api', url: address });
       setUrl(address);
       setLastServer(address);
@@ -137,7 +150,14 @@ export default function SmartStockApp({
     <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1, backgroundColor: c.background }}>
         <View style={{ flex: 1, flexDirection: 'row' }}>
-          {wide && <Navigation wide active={screen} onSelect={navigate} />}
+          {wide && (
+            <Navigation
+              wide
+              active={screen}
+              onSelect={navigate}
+              onScan={() => setScannerOpen(true)}
+            />
+          )}
           <View style={{ flex: 1, minWidth: 0 }}>
             <View
               style={{
@@ -327,6 +347,22 @@ export default function SmartStockApp({
                   </>
                 )}
                 {screen === 'Connexion' && (
+                  <ConnectionProfiles
+                    activeUrl={lastServer}
+                    select={address => {
+                      setUrl(address);
+                      setLastServer(address);
+                      setOverride(new ApiStockRepository(address));
+                    }}
+                  />
+                )}
+                {screen === 'Connexion' && !demo && (
+                  <ServerSettingsPanel
+                    baseUrl={lastServer}
+                    onChanged={data.refresh}
+                  />
+                )}
+                {screen === 'Connexion' && (
                   <Card>
                     <Title>Connexion à l’armoire</Title>
                     <Message text="API locale via Wi-Fi. Le mode API ne bascule jamais automatiquement vers des données de démonstration." />
@@ -417,8 +453,27 @@ export default function SmartStockApp({
           </View>
         </View>
         {!wide && (
-          <Navigation wide={false} active={screen} onSelect={navigate} />
+          <Navigation
+            wide={false}
+            active={screen}
+            onSelect={navigate}
+            onScan={() => setScannerOpen(true)}
+          />
         )}
+        <Modal
+          visible={scannerOpen}
+          animationType="slide"
+          onRequestClose={() => setScannerOpen(false)}
+        >
+          <SafeAreaView style={{ flex: 1, backgroundColor: c.background }}>
+            <ScannerScreen
+              active={scannerOpen}
+              baseUrl={demo ? '' : lastServer}
+              onClose={() => setScannerOpen(false)}
+              onConfirmed={data.refresh}
+            />
+          </SafeAreaView>
+        </Modal>
         <Modal
           visible={screen === 'Suggestions' && wide}
           transparent
