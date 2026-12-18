@@ -107,7 +107,7 @@ android {
         applicationId "com.smartstockmobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
+        versionCode 1
         versionName "1.0"
         manifestPlaceholders = [usesCleartextTraffic: 'false', smartstockNetworkSecurityConfig: '@xml/smartstock_network_security_config']
     }
