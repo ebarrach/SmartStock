@@ -19,6 +19,11 @@ object StockWorkflowActor {
 
   private case class Operation(box: ScannedBox, entry: Boolean)
 
+  /**
+   * Starts the Web workflow that pairs a scan with a weight movement.
+   * @param batches Actor queried and updated for confirmed stock operations.
+   * @return The workflow behavior with its adapters and timers.
+   */
   def apply(batches: ActorRef[BatchActor.Command]): Behavior[Command] =
     Behaviors.setup { context =>
       Behaviors.withTimers { timers =>
@@ -29,6 +34,13 @@ object StockWorkflowActor {
         val doneReply =
           context.messageAdapter[BatchActor.BatchResult](BatchDone.apply)
 
+        /**
+         * Starts a Web stock operation after checking the serial against its direction.
+         * @param box Scanned unit to match to a lot.
+         * @param direction Entry or exit reported by weight.
+         * @param serials Medication and serial pairs currently present.
+         * @return The next workflow behavior after a lookup or refusal.
+         */
         def startOperation(
           box: ScannedBox,
           direction: String,
@@ -60,6 +72,14 @@ object StockWorkflowActor {
           }
         }
 
+        /**
+         * Handles incoming scans, weight movements, timeouts and batch replies.
+         * @param scan Scan awaiting a matching weight movement.
+         * @param pendingMovement Weight direction awaiting a matching scan.
+         * @param operation Stock operation awaiting a batch reply.
+         * @param serials Medication and serial pairs currently present.
+         * @return The handler carrying the current correlation state.
+         */
         def running(
           scan: Option[ScannedBox],
           pendingMovement: Option[String],

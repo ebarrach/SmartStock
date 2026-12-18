@@ -297,8 +297,8 @@ must be verified on their respective platforms.
 Useful technical references:
 
 - [MVP acceptance criteria](method/analysis/2026-10-29%20–%20MVP_ACCEPTANCE.md)
-- [Current hardware interfaces](method/analysis/2026-10-29%20–%20CORRECTIF_MATERIEL.md)
-- [Scala/Akka architecture and concepts](method/design/SCALA_ACTORS.md)
+- [Current hardware interfaces](method/INTEGRATION_MQTT.md)
+- [Scala/Akka architecture and concepts](method/design/2026-12-18%20–%20SCALA_ACTORS.md)
 
 ------------------------------------------------------------
 👩‍💻 Academic Context

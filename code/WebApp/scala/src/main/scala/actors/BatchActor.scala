@@ -22,11 +22,28 @@ object BatchActor {
   case class GetExpirationAlerts(today: LocalDate, days: Int, replyTo: ActorRef[Vector[MedicationBatch]]) extends Command
   case class GetHistory(replyTo: ActorRef[Vector[StockMovement]]) extends Command
 
+  /**
+   * Creates the in-memory batch actor with an empty stock and movement history.
+   * @return The initial Web batch behavior.
+   */
   def apply(): Behavior[Command] = running(Map.empty, Vector.empty)
 
+  /**
+   * Builds a movement for a Web batch using the current time.
+   * @param batch Batch affected by the operation.
+   * @param quantity Quantity moved.
+   * @param operation Recorded movement type.
+   * @return A movement carrying the medication and batch identities.
+   */
   private def movement(batch: MedicationBatch, quantity: Int, operation: String): StockMovement =
     StockMovement(batch.medicationId, quantity, operation, Instant.now(), Some(batch.batchId))
 
+  /**
+   * Handles Web batch queries and changes using immutable actor state.
+   * @param stock Batches indexed by batch identifier.
+   * @param history Confirmed movements in recording order.
+   * @return The command handler for the supplied stock and history.
+   */
   private def running(stock: Map[String, MedicationBatch], history: Vector[StockMovement]): Behavior[Command] =
     Behaviors.receiveMessage {
       case AddBatch(batch, reply) =>

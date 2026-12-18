@@ -17,15 +17,31 @@ from smartstock_queue_sim import Outbox, validate  # noqa: E402
 
 class Gateway:
     def __init__(self, database, source):
+        """Creates a gateway emitter using its persistent queue and producer identity.
+
+        Args:
+            database (str or Path): SQLite file storing pending envelopes.
+            source (str): Producer identity used across restarts.
+        """
         self.outbox = Outbox(database)
         self.source = source
         self.outbox.db.execute('CREATE TABLE IF NOT EXISTS sequences (src TEXT PRIMARY KEY, seq INTEGER NOT NULL)')
         self.outbox.db.commit()
 
     def close(self):
+        """Closes the gateway emitter's database resources."""
         self.outbox.close()
 
     def emit(self, kind, data):
+        """Assigns a durable sequence and enqueues a versioned gateway event.
+
+        Args:
+            kind (str): Event type to publish.
+            data (dict): Event-specific data fields.
+
+        Returns:
+            dict: Newly queued protocol envelope.
+        """
         envelope = dict(v=1, id=str(uuid4()), type=kind, src=self.source, seq=0,
                         ts=datetime.now(timezone.utc).isoformat(), corr=None, data=data)
         validate(envelope)
@@ -38,7 +54,20 @@ class Gateway:
         return envelope
 
     def drain(self, endpoint):
+        """Delivers queued events to an HTTP endpoint until no eligible work remains.
+
+        Args:
+            endpoint (str): Event ingestion URL.
+        """
         def send(envelope):
+            """Posts an envelope to the gateway's configured endpoint.
+
+            Args:
+                envelope (dict): Queued event to transmit.
+
+            Returns:
+                dict: Acknowledgement returned by the API.
+            """
             request = Request(endpoint.rstrip('/') + '/api/v1/events',
                               data=json.dumps(envelope).encode('utf-8'),
                               headers={'Content-Type': 'application/json'}, method='POST')
@@ -55,6 +84,7 @@ class Gateway:
 
 
 def main():
+    """Runs the gateway emitter command with the selected database and API."""
     parser = argparse.ArgumentParser()
     parser.add_argument('--database', required=True)
     parser.add_argument('--url', default='http://127.0.0.1:8081')

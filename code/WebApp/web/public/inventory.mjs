@@ -16,6 +16,11 @@ export function inventoryRows(stock={}, batches=[], names={}, movements=[], scan
     const matching=exact.length?exact:batches.filter(b=>b.gtin===gtin);
     const lotFromId=gtin && id.startsWith(gtin+'-')?id.slice(gtin.length+1):'';
     const relevant=lotFromId?matching.filter(b=>String(b.batchId)===lotFromId || String(b.batchId)===id):matching;
+    /**
+     * Removes the GTIN prefix from a stored batch identifier for display.
+     * @param {object} b - Record containing the batch identifier.
+     * @returns {string} Display lot code.
+     */
     const lotLabel=b=>String(b.batchId||'').replace(new RegExp('^'+gtin+'-'),'');
     const historyLots=[...new Set(movements.filter(m=>m.medicationId===gtin && m.batchId).map(m=>lotLabel(m)))];
     const scanLots=[...new Set(scans.filter(s=>s.gtin===gtin && s.lot).map(s=>s.lot))];

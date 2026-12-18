@@ -18,6 +18,11 @@ let tree: ReactTestRenderer;
 afterEach(async () => {
   if (tree) await act(async () => tree.unmount());
 });
+/**
+ * Activates the labelled action in the rendered analytics fixture.
+ * @param label - Accessibility label of the action.
+ * @returns Completion of the React test update.
+ */
 async function press(label: string) {
   const n = tree.root.findAll(
     v =>
@@ -27,6 +32,10 @@ async function press(label: string) {
   if (!n) throw Error(label);
   await act(async () => n.props.onPress());
 }
+/**
+ * Serializes the rendered analytics fixture.
+ * @returns Text used for visible-label assertions.
+ */
 const text = () => JSON.stringify(tree.toJSON());
 test('graphiques, choix de periode et de capteur sans remplacer les absences par zero', async () => {
   const repository = new MockStockRepository();
@@ -63,7 +72,15 @@ test('une analyse API indisponible reste une erreur, jamais une suggestion de de
   let fail = true;
   const repository: StockRepository = {
     mode: 'api',
+    /**
+     * Loads the default demonstration inventory for this repository double.
+     * @returns A demonstration snapshot.
+     */
     load: () => new MockStockRepository().load(),
+    /**
+     * Returns the fixed analysis fixture or simulates a failed API request.
+     * @returns The analysis fixture identified as real API data.
+     */
     analyse: async () => {
       if (fail) throw Error('Analyse API indisponible');
       return { ...fixture, exampleData: false };

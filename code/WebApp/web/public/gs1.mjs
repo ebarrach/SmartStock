@@ -26,6 +26,11 @@ export function parseGS1(input) {
   let code=raw.replace(/^\](?:d2|Q3|C1)/i,'').replace(/<GS>|\[GS\]|\\u001[dD]/g,'\x1d').replace(/^\x1d+/,'');
   if(!code) throw Error('Code vide.');
   const fields={};
+  /**
+   * Adds a parsed GS1 value and rejects duplicate application identifiers.
+   * @param {string} ai - Application identifier to store.
+   * @param {string} v - Decoded GS1 field value.
+   */
   function put(ai,v){ if(fields[ai]!==undefined) throw Error(`AI ${ai} en double.`); fields[ai]=v; }
   if(code.startsWith('(')) {
     const matches=[...code.matchAll(/\((\d{2,4})\)([^()]*)/g)];

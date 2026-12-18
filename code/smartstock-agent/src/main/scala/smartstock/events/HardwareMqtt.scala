@@ -39,6 +39,11 @@ final class HardwareMqtt(
   options.setConnectionTimeout(3)
   sys.env.get("SMARTSTOCK_MQTT_USER").foreach(options.setUserName)
   sys.env.get("SMARTSTOCK_MQTT_PASSWORD").foreach(p => options.setPassword(p.toCharArray))
+
+  /** Persists a changed MQTT connection status through the inventory actor.
+    * @param value
+    *   One for connected or zero for disconnected.
+    */
   private def recordConnection(value: Int): Unit = if (
     !closed.get() && connectionState.getAndSet(value) != value
   ) {
@@ -53,6 +58,9 @@ final class HardwareMqtt(
         case _ => system.log.warn("MQTT connection state could not be persisted")
       }(system.executionContext)
   }
+
+  /** Subscribes at QoS 1 without starting a second subscription concurrently.
+    */
   private def subscribe(): Unit = if (!subscribed.get() && subscribing.compareAndSet(false, true)) {
     try { client.subscribe(topic, 1); subscribed.set(true); recordConnection(1) }
     catch { case _: MqttException => system.log.warn("MQTT subscription failed; retry scheduled") }
@@ -60,19 +68,43 @@ final class HardwareMqtt(
   }
 
   client.setCallback(new MqttCallbackExtended {
+
+    /** Restores the subscription after Paho reports a successful connection.
+      * @param reconnect
+      *   Whether Paho reconnected an existing client.
+      * @param serverURI
+      *   Broker URI supplied by Paho.
+      */
     def connectComplete(reconnect: Boolean, serverURI: String): Unit = {
       connectedOnce.set(true)
       subscribed.set(false)
       subscribe()
       system.log.info("MQTT subscribed; reconnect={}", Boolean.box(reconnect))
     }
+
+    /** Records disconnection and leaves reconnect handling to Paho.
+      * @param cause
+      *   Connection error supplied by Paho.
+      */
     def connectionLost(cause: Throwable): Unit =
       if (!closed.get()) {
         subscribed.set(false)
         recordConnection(0)
         system.log.warn("MQTT disconnected; reconnect scheduled by Paho")
       }
+
+    /** Receives delivery acknowledgements for this subscriber.
+      * @param token
+      *   Paho delivery token.
+      */
     def deliveryComplete(token: IMqttDeliveryToken): Unit = ()
+
+    /** Routes versioned events and legacy observations to canonical ingestion.
+      * @param name
+      *   MQTT topic supplied by Paho.
+      * @param message
+      *   Message carrying the UTF-8 payload.
+      */
     def messageArrived(name: String, message: MqttMessage): Unit = {
       if (!closed.get()) {
         val payload = new String(message.getPayload, UTF_8)
@@ -125,9 +157,15 @@ final class HardwareMqtt(
       }
     }
   })
+
+  /** Starts the periodic initial connection or subscription retry once.
+    */
   def start(): Unit = if (started.compareAndSet(false, true)) {
     retry.scheduleWithFixedDelay(
       new Runnable {
+
+        /** Attempts an initial connection or restores a missing subscription on a connected client.
+          */
         def run(): Unit = if (!closed.get()) {
           if (client.isConnected) subscribe()
           else if (!connectedOnce.get()) {
@@ -145,6 +183,9 @@ final class HardwareMqtt(
       TimeUnit.SECONDS
     )
   }
+
+  /** Stops retries, disconnects MQTT and closes the downstream event sink.
+    */
   def close(): Unit = if (closed.compareAndSet(false, true)) {
     retry.shutdownNow()
     try { if (client.isConnected) client.disconnect() }
@@ -156,6 +197,13 @@ final class HardwareMqtt(
 }
 
 object HardwareMqtt {
+
+  /** Converts a legacy hardware payload to a persisted diagnostic reading.
+    * @param payload
+    *   Legacy JSON message with optional source, identifier and timestamp.
+    * @return
+    *   Reading or a validation error, with raw weights preserved.
+    */
   def reading(payload: String): Either[String, Reading] =
     HardwareMessage.parse(payload).flatMap { event =>
       scala.util

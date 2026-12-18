@@ -4,6 +4,15 @@ import java.time.{Clock, Instant}
 
 /** Explicit PC test profile, never a substitute for an uncalibrated connected scale. */
 final case class ScanOnlySettings(enabled: Boolean = false, scaleDeclaredAbsent: Boolean = false) {
+
+  /** Checks a legacy scan-only profile against activation, scale absence and telemetry.
+    * @param state
+    *   Inventory with recent weight and connection observations.
+    * @param clock
+    *   Clock used to evaluate telemetry freshness.
+    * @return
+    *   The refusal when the scan cannot proceed.
+    */
   def refusal(state: Inventory, clock: Clock): Option[DomainError] = {
     val freshWeight = state.readings.exists(r =>
       r.kind.startsWith("weight.") &&
@@ -42,6 +51,11 @@ final case class ScanOnlySettings(enabled: Boolean = false, scaleDeclaredAbsent:
   }
 }
 object ScanOnlySettings {
+
+  /** Reads the legacy scan-only switches from the environment.
+    * @return
+    *   Startup settings with explicit activation and scale-absence flags.
+    */
   def fromEnvironment: ScanOnlySettings = ScanOnlySettings(
     sys.env.get("SMARTSTOCK_SCAN_ONLY_TEST_MODE").contains("true"),
     sys.env.get("SMARTSTOCK_TEST_SCALE_ABSENT").contains("true")

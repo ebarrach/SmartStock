@@ -13,10 +13,27 @@ jest.mock('react-native-vision-camera', () => {
   const { View } = require('react-native');
   return {
     Camera: Object.assign(View, {
+      /**
+       * Returns the simulated camera permission before requesting access.
+       * @returns Permission status configured by the test.
+       */
       getCameraPermissionStatus: () => mockPermission,
+      /**
+       * Returns the simulated response to the permission request.
+       * @returns Permission status configured by the test.
+       */
       requestCameraPermission: async () => mockPermission,
     }),
+    /**
+     * Returns the selected camera device fixture.
+     * @returns The configured mock device.
+     */
     useCameraDevice: () => mockDevice,
+    /**
+     * Captures the code-scanner properties used in the test.
+     * @param config - Configuration passed to the mocked hook.
+     * @returns The unchanged configuration.
+     */
     useCodeScanner: (config: typeof mockScanner) => {
       mockScanner = config;
       return config;

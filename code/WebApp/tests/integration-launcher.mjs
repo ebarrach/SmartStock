@@ -13,12 +13,22 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const dir = await mkdtemp(path.join(tmpdir(), 'smartstock-integration-'));
 const sockets = new Set();
 let subscriber;
+/**
+ * Encodes an MQTT packet for the local integration broker.
+ * @param {number} header - MQTT packet type and flag byte.
+ * @param {Buffer} value - Packet body.
+ * @returns {Buffer} Packet including its variable-length size.
+ */
 function packet(header, value) {
   const size = [];
   let n = value.length;
   do { let b = n % 128; n = Math.floor(n / 128); size.push(b + (n ? 128 : 0)); } while (n);
   return Buffer.concat([Buffer.from([header, ...size]), value]);
 }
+/**
+ * Publishes a fixture event to the subscribed Scala process.
+ * @param {object} event - Hardware payload to send over MQTT.
+ */
 function publish(event) {
   const topic = Buffer.from('smartstock/events');
   const length = Buffer.alloc(2);
@@ -56,25 +66,51 @@ const broker = net.createServer(socket => {
 });
 broker.listen(0, '127.0.0.1');
 await once(broker, 'listening');
-const launcher = spawn(process.execPath, [path.join(root, 'scripts', 'launcher.mjs'), '--raspberry=127.0.0.1'], {
+const launcherPath = path.join(root, 'scripts', 'launcher.mjs');
+const windows = process.platform === 'win32';
+// Node's kill(SIGINT) terminates Windows children before their SIGINT handler can run.
+const windowsHarness = `
+  const { pathToFileURL } = require('node:url');
+  process.once('message', () => {
+    process.disconnect();
+    process.emit('SIGINT');
+  });
+  import(pathToFileURL(process.argv[1]).href);
+`;
+const launcherArgs = windows ? ['-e', windowsHarness, '--', launcherPath] : [launcherPath];
+const launcher = spawn(process.execPath, [...launcherArgs, '--raspberry=127.0.0.1'], {
   env: {
     ...process.env,
     SMARTSTOCK_MQTT_PORT: String(broker.address().port),
     SMARTSTOCK_MQTT_PASSWORD: 'test-password',
     SMARTSTOCK_NAMES_FILE: path.join(dir, 'names.json'),
   },
-  stdio: ['ignore', 'pipe', 'pipe'],
+  stdio: windows ? ['ignore', 'pipe', 'pipe', 'ipc'] : ['ignore', 'pipe', 'pipe'],
 });
 let logs = '';
 launcher.stdout.on('data', b => logs += b.toString());
 launcher.stderr.on('data', b => logs += b.toString());
 const exited = once(launcher, 'exit');
+let launcherExited = false;
+launcher.once('exit', () => { launcherExited = true; });
 const base = 'http://127.0.0.1:5173';
+/**
+ * Waits for the requested test delay.
+ * @param {number} ms - Delay in milliseconds.
+ * @returns {Promise<void>} A promise that resolves after the delay.
+ */
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+/**
+ * Polls the integration service for an expected condition.
+ * @param {Function} fn - Predicate to retry until the deadline.
+ * @param {string} description - Description included in timeout errors.
+ * @param {number} ms - Maximum wait in milliseconds.
+ * @returns {Promise<void>} Completion when the condition is satisfied.
+ */
 async function poll(fn, description, ms = 15000) {
   const deadline = Date.now() + ms;
   while (Date.now() < deadline) {
-    if (launcher.exitCode !== null) throw Error('Launcher arrete.\n' + logs);
+    if (launcherExited) throw Error('Launcher arrete.\n' + logs);
     try { if (await fn()) return; } catch {}
     await sleep(200);
   }
@@ -105,12 +141,15 @@ try {
   await poll(async () => (await (await fetch(base + '/api/alerts/temperature')).json()).total === 1, 'alerte temperature');
   console.log('OK : Java/Scala et Web lances ensemble ; API, scanner statique, scan, MQTT simule, stock, historique, noms et alertes verifies.');
 } finally {
-  if (launcher.exitCode === null) launcher.kill('SIGINT');
+  if (!launcherExited && windows && launcher.connected) launcher.send('stop');
+  else if (!launcherExited) launcher.kill('SIGINT');
   await Promise.race([exited,sleep(10000)]);
-  if (launcher.exitCode === null) { launcher.kill('SIGKILL'); throw Error('Launcher non arrete.'); }
+  const stopped = launcherExited;
+  if (!stopped) launcher.kill('SIGKILL');
   for (const socket of sockets) socket.destroy();
   await new Promise(resolve => broker.close(resolve));
   await rm(dir,{recursive:true,force:true});
+  assert(stopped, 'Launcher non arrete.');
 }
 for (const port of [18119,5173]) {
   const p = net.createServer();

@@ -1,0 +1,10 @@
+{
+  "f7d3b57a-0aee-45b2-ad6b-b291ffda49db": "ScanOnlyTest:[\"05099151913081\",\"76960PC\",\"2028-03-31\",\"1A4GHXW6R7\",\"entry\"]",
+  "5fe0dabe-c1a3-4832-98a8-78a900126f0f": "RecordSensor:{\"batchId\":\"lot-5225faa2-177d-4ae2-b25f-61ae051179c5\",\"id\":\"5fe0dabe-c1a3-4832-98a8-78a900126f0f\",\"kind\":\"datamatrix.detected\",\"operationId\":\"6f684bd6-adcf-43cc-976d-40ffdc20e383\",\"receivedAt\":0,\"sequence\":1,\"source\":\"capture-6f684bd6adcf43cc976d40ffdc20e383\",\"value\":{\"code\":\"05099151913081\",\"expiration\":\"2028-03-31\",\"lot\":\"76960PC\",\"serial\":\"1A4GHXW6R7\"}}",
+  "stream:capture-6f684bd6adcf43cc976d40ffdc20e383:1": "5fe0dabe-c1a3-4832-98a8-78a900126f0f",
+  "stream:capture-0d9067eae4894dd2b2f5489569888326:1": "5018d68c-8fcf-4f95-a7fe-7d4956fa4b51",
+  "884cf9c0-da2a-43b8-8305-da0400849dd3": "SetSensorMode:true",
+  "08a99ad4-5bc7-4a02-84b5-f0cc0254cde3": "EnsureEmptyBatch:{\"expiresOn\":\"2028-03-31\",\"id\":\"lot-5225faa2-177d-4ae2-b25f-61ae051179c5\",\"location\":\"cabinet\",\"lotCode\":\"76960PC\",\"productId\":\"gtin-05099151913081\",\"quantity\":0,\"serialInventoryStatus\":\"inventoried\",\"traceabilityNote\":\"Nouveau lot enregistré vide après confirmation du DataMatrix ; aucune présence individuelle déduite.\"}",
+  "e3df41bf-d2d3-43f1-845a-27a48a8d79ab": "RegisterProduct:{\"dataMatrix\":\"05099151913081\",\"id\":\"gtin-05099151913081\",\"minStock\":0,\"name\":\"Brufen forte\",\"unitWeightGrams\":null}",
+  "5018d68c-8fcf-4f95-a7fe-7d4956fa4b51": "RecordSensor:{\"batchId\":\"lot-5225faa2-177d-4ae2-b25f-61ae051179c5\",\"id\":\"5018d68c-8fcf-4f95-a7fe-7d4956fa4b51\",\"kind\":\"datamatrix.detected\",\"operationId\":\"0d9067ea-e489-4dd2-b2f5-489569888326\",\"receivedAt\":0,\"sequence\":1,\"source\":\"capture-0d9067eae4894dd2b2f5489569888326\",\"value\":{\"code\":\"05099151913081\",\"expiration\":\"2028-03-31\",\"lot\":\"76960PC\",\"serial\":\"1A4GHXW6R7\"}}"
+}

@@ -9,20 +9,24 @@ import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnable
 import com.facebook.react.defaults.DefaultReactActivityDelegate
 
 class MainActivity : ReactActivity() {
+  /**
+   * Installs the themed splash screen before creating the React Native activity.
+   * @param savedInstanceState Previously saved activity state, if available.
+   */
   override fun onCreate(savedInstanceState: Bundle?) {
     installSplashScreen()
     super.onCreate(savedInstanceState)
   }
 
   /**
-   * Returns the name of the main component registered from JavaScript. This is used to schedule
-   * rendering of the component.
+   * Identifies the JavaScript component to render for this activity.
+   * @return The registered SmartStock root component name.
    */
   override fun getMainComponentName(): String = "SmartStockMobile"
 
   /**
-   * Returns the instance of the [ReactActivityDelegate]. We use [DefaultReactActivityDelegate]
-   * which allows you to enable New Architecture with a single boolean flags [fabricEnabled]
+   * Creates the activity delegate with the configured Fabric flag.
+   * @return The React Native delegate for the SmartStock root component.
    */
   override fun createReactActivityDelegate(): ReactActivityDelegate =
       DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled)

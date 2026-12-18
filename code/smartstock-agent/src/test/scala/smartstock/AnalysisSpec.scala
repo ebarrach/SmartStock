@@ -16,7 +16,21 @@ class AnalysisSpec extends AnyWordSpec {
     false,
     Vector(CatalogEntry(product, "consommable", "unite", 40, 7, 10, 30, 7, "Au sec"))
   )
+
+  /** Generates a distinct identifier for an analytical test record.
+    * @return
+    *   A random UUID string.
+    */
   def id(): String = UUID.randomUUID().toString
+
+  /** Builds dated stock and consumption data for analysis tests.
+    * @param units
+    *   Consumption quantities in chronological order.
+    * @param stock
+    *   Number of units available at the end of the fixture.
+    * @return
+    *   Inventory with a synthetic movement history.
+    */
   def fixture(units: Vector[Int], stock: Int = 1): Inventory = {
     var quantity = 100
     val movements = units.zipWithIndex.flatMap { case (u, i) =>
@@ -69,10 +83,40 @@ class AnalysisSpec extends AnyWordSpec {
       baselines = Map("b" -> StockBaseline(100, "2026-05-01T00:00:00Z"))
     )
   }
+
+  /** Builds a 12-month report at the fixed test date.
+    * @param state
+    *   Fixture inventory to analyse.
+    * @return
+    *   The analytics result used by assertions.
+    */
   def report(state: Inventory): JsObject = Analysis.report(state, catalog, 12, clock)
+
+  /** Extracts the first product from the analytics result.
+    * @param state
+    *   Fixture inventory being analysed.
+    * @return
+    *   Product report fixture.
+    */
   def p(state: Inventory): JsObject =
     report(state).fields("products").asInstanceOf[JsArray].elements.head.asJsObject
+
+  /** Extracts the first product's replenishment result.
+    * @param state
+    *   Fixture inventory being analysed.
+    * @return
+    *   Suggestion JSON.
+    */
   def suggestion(state: Inventory): JsObject = p(state).fields("suggestion").asJsObject
+
+  /** Looks up an individual reporting month.
+    * @param state
+    *   Fixture inventory being analysed.
+    * @param key
+    *   Expected month key in YYYY-MM format.
+    * @return
+    *   JSON object for the requested period.
+    */
   def month(state: Inventory, key: String): JsObject = p(state)
     .fields("months")
     .asInstanceOf[JsArray]
@@ -126,6 +170,13 @@ class AnalysisSpec extends AnyWordSpec {
         .value
       assert(spike < stable * BigDecimal(2.1))
       val cutoff = Clock.fixed(Instant.parse("2026-10-01T00:00:00Z"), ZoneOffset.UTC)
+
+      /** Computes the prediction at the fixed historical cutoff.
+        * @param values
+        *   Consumption amounts used by the fixture.
+        * @return
+        *   Predicted daily consumption value.
+        */
       def predicted(values: Vector[Int]): JsValue = Analysis
         .report(fixture(values), catalog, 12, cutoff)
         .fields("products")

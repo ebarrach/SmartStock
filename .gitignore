@@ -36,7 +36,7 @@ local.properties
 # Runtime JSON: local inventories, transactions and isolated recipes. Models stay in config/.
 /code/data/*.json
 !/code/data/history_exemple_ancienne_version.json
-/ode/data/*.lock
+/code/data/*.lock
 /code/data/.transaction-*.tmp
 /code/data/recipes/
 /code/data/backups/

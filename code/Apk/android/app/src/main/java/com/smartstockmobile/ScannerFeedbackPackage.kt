@@ -12,7 +12,14 @@ import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.uimanager.ViewManager
 
 class ScannerFeedbackModule(context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
+  /**
+   * Identifies the native scanner feedback module for JavaScript.
+   * @return The registered module name.
+   */
   override fun getName() = "SmartStockScannerFeedback"
+  /**
+   * Plays the brief scanner read tone using Android's notification volume.
+   */
   @ReactMethod fun beep() {
     // Notification stream respects the user's volume. This tone signals a read,
     // never a successful stock movement. No microphone/audio recording needed.
@@ -26,6 +33,16 @@ class ScannerFeedbackModule(context: ReactApplicationContext) : ReactContextBase
   }
 }
 class ScannerFeedbackPackage : ReactPackage {
+  /**
+   * Registers SmartStock's scanner feedback module.
+   * @param context React Native application context that owns the module.
+   * @return The native module exposed to React Native.
+   */
   override fun createNativeModules(context: ReactApplicationContext): List<NativeModule> = listOf(ScannerFeedbackModule(context))
+  /**
+   * Reports the view managers supplied by the feedback package.
+   * @param context React Native application context supplied by package registration.
+   * @return An empty list because this package supplies a native module only.
+   */
   override fun createViewManagers(context: ReactApplicationContext): List<ViewManager<*, *>> = emptyList()
 }

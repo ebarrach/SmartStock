@@ -7,6 +7,14 @@ from pathlib import Path
 
 
 def calibrate(measurements):
+    """Fits the linear scale relationship from tare and known-mass readings.
+
+    Args:
+        measurements: Raw and reference-weight samples supplied to the fitting routine.
+
+    Returns:
+        Calibration coefficients for the recorded observations.
+    """
     if len(measurements) < 2 or not any(grams == 0 for _, grams in measurements):
         raise ValueError('At least two points, including a zero-mass tare, are required')
     if any(not math.isfinite(raw) or not math.isfinite(grams) or grams < 0 for raw, grams in measurements):

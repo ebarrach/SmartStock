@@ -27,6 +27,11 @@ export function decodeGS1(raw: string): GS1 {
   let text = raw.replace(/^\]d2/i, '').replace(/[\r\n]+$/, '');
   if (text.startsWith(GS)) text = text.slice(1);
   const fields = new Map<string, string>();
+  /**
+   * Stores one validated GS1 field and rejects duplicates and control characters.
+   * @param ai - GS1 application identifier.
+   * @param value - Decoded field contents.
+   */
   const put = (ai: string, value: string) => {
     if (fields.has(ai))
       throw Error(`Identifiant GS1 ${ai} dupliqué : code ambigu`);

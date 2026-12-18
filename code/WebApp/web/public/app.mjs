@@ -202,6 +202,13 @@ function renderHistory(){
   const data=S.movements;
   const items=data?.items||[];
   const totals=historySummary(items);
+  /**
+   * Renders one movement-history summary card.
+   * @param {string} label - Summary label.
+   * @param {number} value - Count or quantity to show.
+   * @param {string} cls - Trusted style class.
+   * @returns {string} HTML for the metric card.
+   */
   const stat=(label,value,cls)=>`<article class="card kpi history-kpi"><div class="kpi-head">${esc(label)}</div><div class="metric-value ${cls}">${data?fmt(value):'—'}</div></article>`;
   const error=S.errors.movements;
   const content=!data?empty(error?'Historique indisponible : '+error:'Chargement de l’historique…','clock'):!items.length?empty('Aucun mouvement de stock enregistré depuis le démarrage de Scala.','clock'):`<div class="table-wrap"><table class="data-table"><thead><tr><th>Date / heure</th><th>Médicament / GTIN</th><th>Lot</th><th>Mouvement</th><th>Quantité</th></tr></thead><tbody>${items.map(m=>{

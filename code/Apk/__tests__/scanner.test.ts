@@ -27,15 +27,33 @@ const snapshot = {
   alerts: [],
   simulated: true,
 };
+/**
+ * Creates an isolated scanner storage and transport fixture.
+ * @param normal - Whether to exercise the hardware-dependent workflow.
+ * @returns Test session and its captured state and requests.
+ */
 function setup(normal = false) {
   let saved: string | null = null,
     counter = 0;
   const storage: ScanStorage = {
+    /**
+     * Reads the only entry in the scanner storage double.
+     * @returns Serialized pending operation, if any.
+     */
     getItem: async () => saved,
+    /**
+     * Writes the only entry in the scanner storage double.
+     * @param _key - Storage key ignored by the single-entry fixture.
+     * @param value - Serialized pending operation.
+     */
     setItem: async (_key, value) => {
       saved = value;
     },
   };
+  /**
+   * Produces distinct identifiers in a predictable order.
+   * @returns The next fixture UUID.
+   */
   const uuid = () =>
     `00000000-0000-4000-8000-${String(++counter).padStart(12, '0')}`;
   const confirmed = jest.fn(async () => {});
@@ -69,6 +87,12 @@ function setup(normal = false) {
   );
   return { session, storage, uuid, confirmed, transport, read };
 }
+/**
+ * Constructs a response-shaped value for scanner transport tests.
+ * @param value - JSON payload returned by the mock.
+ * @param status - Status code to report.
+ * @returns The mocked HTTP response.
+ */
 function reply(value: unknown, status = 200): Response {
   return { ok: status < 400, status, json: async () => value } as Response;
 }

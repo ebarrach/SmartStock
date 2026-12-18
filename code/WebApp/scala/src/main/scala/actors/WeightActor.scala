@@ -12,7 +12,18 @@ object WeightActor {
   case class Reading(value: Long) extends Command
   case class GetStatus(replyTo: ActorRef[Option[Long]]) extends Command
 
+  /**
+   * Creates the Web weight monitor and connects it to the stock workflow.
+   * @param workflow Workflow receiving accepted direction changes.
+   * @return The initial weight behavior.
+   */
   def apply(workflow: ActorRef[StockWorkflowActor.Command]): Behavior[Command] = {
+    /**
+     * Tracks the latest weight and filters repeated movement messages.
+     * @param last Last accepted direction, measured value, delta and monotonic receive time.
+     * @param latest Most recent raw reading, when available.
+     * @return The handler carrying the current weight and movement identity.
+     */
     def running(last: Option[(String, Long, Long, Long)], latest: Option[Long]): Behavior[Command] =
       Behaviors.receiveMessage {
         case Reading(v) => running(last, Some(v))

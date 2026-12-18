@@ -5,6 +5,12 @@ import { normalizeServer, saveConnection } from '../data/connection';
 import { Action, Card, Field, Message, Title } from './components';
 type Profile = { id: string; name: string; url: string };
 const key = 'connection-profiles-v1';
+/**
+ * Displays and manages connection profiles stored on the current device.
+ * @param props.activeUrl - Effective API address shown in the view.
+ * @param props.select - Callback selecting a verified profile address.
+ * @returns Profile management form and connection status.
+ */
 export function ConnectionProfiles({
   activeUrl,
   select,
@@ -47,10 +53,18 @@ export function ConnectionProfiles({
         setMessage('Profils illisibles : aucune préférence écrasée.'),
       );
   }, [activeUrl]);
+  /**
+   * Saves the profile list before updating the rendered state.
+   * @param next - Replacement list of local connection profiles.
+   */
   async function persist(next: Profile[]) {
     await storage.setItem(key, JSON.stringify(next));
     setProfiles(next);
   }
+  /**
+   * Runs a profile action with a busy guard and displays connection errors.
+   * @param work - Asynchronous profile operation.
+   */
   async function run(work: () => Promise<void>) {
     if (busy) return;
     setBusy(true);

@@ -19,6 +19,11 @@ export const theme = {
   minimumTouchTarget: 48,
 } as const;
 
+/**
+ * Selects navigation placement and grid spacing for the viewport.
+ * @param width - Available width in logical pixels.
+ * @returns Responsive layout settings.
+ */
 export function layoutForWidth(width: number) {
   return {
     navigation: width >= 768 ? ('sidebar' as const) : ('bottom' as const),

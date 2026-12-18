@@ -10,6 +10,15 @@ class HardwareDoorSpec extends AnyWordSpec {
       val opened = Reading("door.changed", 1, "mkr", "2026-11-26T10:00:00Z")
       val repeated = opened.copy(observedAt = "2026-11-26T10:00:40Z")
       val state = Inventory(readings = Vector(opened, repeated))
+
+      /** Evaluates inventory alerts at an explicit test instant.
+        * @param s
+        *   Inventory fixture.
+        * @param at
+        *   Timestamp used to fix the clock.
+        * @return
+        *   Derived alerts for the supplied state.
+        */
       def alerts(s: Inventory, at: String) =
         InventoryRules.alerts(s, Clock.fixed(Instant.parse(at), ZoneOffset.UTC))
       assert(!alerts(state, "2026-11-26T10:00:59Z").exists(_.code == "door_open"))

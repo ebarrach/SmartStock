@@ -5,6 +5,15 @@ import spray.json._
 import InventoryJson._
 
 object StorageMigration {
+
+  /** Checks that a migration preserves the existing JSON values recursively.
+    * @param source
+    *   Original JSON value.
+    * @param destination
+    *   Corresponding migrated JSON value.
+    * @return
+    *   Whether the destination contains all meaningful values from the source.
+    */
   private def preserves(source: JsValue, destination: JsValue): Boolean =
     (source, destination) match {
       case (a: JsObject, b: JsObject) =>
@@ -58,6 +67,11 @@ object StorageMigration {
         verified
       }
     }
+
+  /** Runs the explicit migration from a monolithic JSON file to a directory store.
+    * @param args
+    *   Source filename, destination directory and optional example-data permission.
+    */
   def main(args: Array[String]): Unit = {
     require(
       args.length == 2 || (args.length == 3 && args(2) == "--allow-examples"),
@@ -108,6 +122,11 @@ object StorageExport {
       state
     }
   }
+
+  /** Exports the committed directory snapshot to a new monolithic JSON file.
+    * @param args
+    *   Source store, destination filename and optional example-data permission.
+    */
   def main(args: Array[String]): Unit = {
     require(
       args.length == 2 || (args.length == 3 && args(2) == "--allow-examples"),

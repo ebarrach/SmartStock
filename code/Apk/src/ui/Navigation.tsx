@@ -25,6 +25,14 @@ const items = [
   { name: 'Mouvements', icon: ArrowLeftRight },
   { name: 'Alertes', icon: Bell },
 ] as const;
+/**
+ * Renders the responsive primary navigation and the scan action.
+ * @param props.wide - Whether to use a vertical sidebar.
+ * @param props.active - Currently selected destination.
+ * @param props.onSelect - Callback for destination changes.
+ * @param props.onScan - Optional callback opening the scanner.
+ * @returns Bottom or side navigation for the selected layout.
+ */
 export function Navigation({
   wide,
   active,

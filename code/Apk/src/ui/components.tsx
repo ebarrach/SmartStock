@@ -9,9 +9,23 @@ import {
 } from 'react-native';
 import { theme } from './theme';
 const c = theme.colors;
+/**
+ * Renders children inside a standard SmartStock card.
+ * @param props.children - Card content.
+ * @returns Styled card element.
+ */
 export function Card({ children }: React.PropsWithChildren) {
   return <View style={styles.card}>{children}</View>;
 }
+/**
+ * Renders a labelled, accessible action with optional icon and secondary style.
+ * @param props.label - Visible and accessible action name.
+ * @param props.onPress - Callback activated by the action.
+ * @param props.disabled - Whether the action is unavailable.
+ * @param props.secondary - Whether to use the secondary style.
+ * @param props.icon - Optional decorative action icon.
+ * @returns Pressable action element.
+ */
 export function Action({
   label,
   onPress,
@@ -46,6 +60,14 @@ export function Action({
     </Pressable>
   );
 }
+/**
+ * Renders a labelled controlled text input.
+ * @param props.label - Visible and accessible field name.
+ * @param props.value - Current text value.
+ * @param props.onChangeText - Callback receiving the updated text.
+ * @param props.numeric - Whether to request the numeric keyboard.
+ * @returns Field label and accessible input.
+ */
 export function Field({
   label,
   value,
@@ -72,6 +94,12 @@ export function Field({
     </View>
   );
 }
+/**
+ * Renders an informational message or an accessible error.
+ * @param props.text - Message content.
+ * @param props.error - Whether to mark the message as an error.
+ * @returns Text element with the appropriate role.
+ */
 export function Message({
   text,
   error = false,
@@ -88,6 +116,10 @@ export function Message({
     </Text>
   );
 }
+/**
+ * Renders an activity indicator with a loading label.
+ * @returns Loading-state component.
+ */
 export function Loading() {
   return (
     <View style={{ padding: 20, gap: 12 }}>
@@ -96,6 +128,11 @@ export function Loading() {
     </View>
   );
 }
+/**
+ * Renders text as a section heading.
+ * @param props.children - Heading content.
+ * @returns Accessible heading element.
+ */
 export function Title({ children }: React.PropsWithChildren) {
   return (
     <Text accessibilityRole="header" style={styles.title}>

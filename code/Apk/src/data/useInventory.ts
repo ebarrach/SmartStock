@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Snapshot, StockRepository } from './repository';
+/**
+ * Loads inventory and polls the API while its view is enabled.
+ * @param repository - Source of stock snapshots.
+ * @param enabled - Whether the current view should load inventory.
+ * @returns Snapshot, synchronization metadata, loading and error state, and a refresh function.
+ */
 export function useInventory(repository: StockRepository, enabled = true) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null),
     [error, setError] = useState<string | null>(null),
@@ -34,6 +40,9 @@ export function useInventory(repository: StockRepository, enabled = true) {
     if (!enabled) return;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    /**
+     * Refreshes inventory and schedules the next API poll while still mounted.
+     */
     const poll = async () => {
       await refresh();
       if (!stopped && repository.mode === 'api') timer = setTimeout(poll, 5000);

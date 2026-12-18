@@ -7,6 +7,14 @@ import { operationUUID } from './identifiers';
 import { ScanSession, ScanState } from './ScanSession';
 import { playReadTone } from './feedback';
 
+/**
+ * Displays scanner state, pending operation review and recovery actions.
+ * @param props.active - Whether the scanner may accept new captures.
+ * @param props.baseUrl - API origin used to bind new operations.
+ * @param props.onClose - Callback closing the scanner.
+ * @param props.onConfirmed - Callback refreshing stock after a confirmed write.
+ * @returns The scanner interface for the current session.
+ */
 export function ScannerScreen({
   active,
   baseUrl,
@@ -59,6 +67,9 @@ export function ScannerScreen({
         }),
       );
   }, []);
+  /**
+   * Rearms the scanner session and reports a persistence failure in the view.
+   */
   const reset = () => {
     session.current!.reset().catch(() =>
       setView(v => ({

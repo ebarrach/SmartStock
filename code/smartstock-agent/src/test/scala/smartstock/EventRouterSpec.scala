@@ -9,6 +9,13 @@ import java.util.UUID
 import scala.concurrent.duration._
 
 class EventRouterSpec extends ScalaTestWithActorTestKit with AnyWordSpecLike {
+
+  /** Wraps a typed test event in fixed source and time metadata.
+    * @param event
+    *   Payload to route.
+    * @return
+    *   A new event envelope.
+    */
   def envelope(event: SmartStockEvent): EventEnvelope =
     EventEnvelope(UUID.randomUUID(), "cabinet-01", 1, Instant.EPOCH, event)
 

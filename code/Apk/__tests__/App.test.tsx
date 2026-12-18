@@ -11,9 +11,17 @@ jest.mock(
   () => require('react-native-safe-area-context/jest/mock').default,
 );
 jest.mock('../src/scanner/CameraPreview', () => ({
+  /**
+   * Stubs the native preview in component tests.
+   * @returns An empty React result.
+   */
   CameraPreview: () => null,
 }));
 jest.mock('../src/scanner/identifiers', () => ({
+  /**
+   * Provides a stable scanner operation ID for assertions.
+   * @returns The fixed test UUID.
+   */
   operationUUID: () => '00000000-0000-4000-8000-000000000001',
 }));
 jest.mock('../src/ui/svg', () => {
@@ -54,6 +62,11 @@ beforeEach(async () => {
 afterEach(async () => {
   await act(async () => tree.unmount());
 });
+/**
+ * Activates a labelled action in the rendered application fixture.
+ * @param label - Accessibility label of the action.
+ * @returns Completion of the React test update.
+ */
 async function press(label: string) {
   const node = tree.root.findAll(
     n =>
@@ -63,6 +76,10 @@ async function press(label: string) {
   if (!node) throw Error('Bouton absent : ' + label);
   await act(async () => node.props.onPress());
 }
+/**
+ * Serializes the current application tree.
+ * @returns JSON text used in UI assertions.
+ */
 function text() {
   return JSON.stringify(tree.toJSON());
 }
@@ -162,6 +179,10 @@ test('erreur API et reprise sans bascule fictive', async () => {
   let fail = true;
   const repository: StockRepository = {
     mode: 'api',
+    /**
+     * Loads API-shaped stock data or simulates a network interruption.
+     * @returns The fixture with simulated mode disabled.
+     */
     load: async () => {
       if (fail) throw Error('Réseau coupé');
       return { ...(await new MockStockRepository().load()), simulated: false };
@@ -193,6 +214,10 @@ test('le polling actualise aussi le détail sélectionné', async () => {
   let quantity = 40;
   const repository: StockRepository = {
     mode: 'api',
+    /**
+     * Supplies API data with a test-controlled batch quantity.
+     * @returns The snapshot returned on the current refresh.
+     */
     load: async () => {
       const s = await new MockStockRepository().load();
       return {
@@ -219,6 +244,10 @@ test('le polling actualise aussi le détail sélectionné', async () => {
 test('chargement API sans fausse connexion', async () => {
   const repository: StockRepository = {
     mode: 'api',
+    /**
+     * Simulates a request that stays pending.
+     * @returns A promise that does not settle.
+     */
     load: () => new Promise(() => {}),
   };
   await act(async () => tree.update(<App repository={repository} />));
@@ -268,6 +297,10 @@ test('le filtre de stock faible additionne les lots comme le moteur Scala', asyn
   const batch = base.batches.find(b => b.location === 'cabinet')!;
   const repository: StockRepository = {
     mode: 'simulated',
+    /**
+     * Supplies two batches for the same product.
+     * @returns The fixture containing the two three-unit lots.
+     */
     load: async () => ({
       ...base,
       batches: [

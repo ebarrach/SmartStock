@@ -6,6 +6,11 @@ import { AnalysisReport } from '../data/analysis';
 import { Action, Card, Field, Loading, Message, Title } from './components';
 import { theme } from './theme';
 
+/**
+ * Renders a card surface with its gradient behind the content.
+ * @param props.children - Content displayed above the gradient.
+ * @returns The styled React surface.
+ */
 export function GradientSurface({ children }: React.PropsWithChildren) {
   return (
     <View
@@ -40,10 +45,21 @@ export function GradientSurface({ children }: React.PropsWithChildren) {
     </View>
   );
 }
+/**
+ * Formats a chart value or labels it as missing.
+ * @param value - Measure to display.
+ * @returns Text for a numeric or unavailable measurement.
+ */
 const display = (value: number | null | undefined) =>
   value === null || value === undefined
     ? 'Sans données'
     : Number(value.toFixed(2)).toLocaleString();
+/**
+ * Renders a selectable series of chart bars and its textual details.
+ * @param props.points - Chronological points and their descriptions.
+ * @param props.unit - Display unit for the series.
+ * @returns The interactive chart and selected point summary.
+ */
 function Bars({
   points,
   unit,
@@ -131,6 +147,13 @@ function Bars({
     </>
   );
 }
+/**
+ * Displays product and sensor charts or replenishment suggestions.
+ * @param props.repository - Repository providing analysis and catalog data.
+ * @param props.initialProduct - Product initially selected when supplied.
+ * @param props.suggestions - Whether to open the replenishment view.
+ * @returns The analytics screen for the selected mode and period.
+ */
 export function AnalysisScreen({
   repository,
   initialProduct = '',

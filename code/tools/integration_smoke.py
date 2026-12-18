@@ -6,16 +6,46 @@ from uuid import uuid4
 
 
 def run(base):
+    """Exercises the event pipeline through an explicit demonstration API.
+
+    Args:
+        base (str): API origin of the isolated service to test.
+    """
     def get(path):
+        """Reads a JSON document from the demonstration service.
+
+        Args:
+            path (str): Route relative to the demo origin.
+
+        Returns:
+            dict: Decoded API response.
+        """
         with urlopen(base + path, timeout=5) as response:
             return json.load(response)
     if not get('/api/v1/health')['simulated']:
         raise RuntimeError('This test requires the explicit --demo service')
     source = 'integration-' + uuid4().hex[:12]
     def event(sequence, value):
+        """Creates a dated synthetic temperature observation.
+
+        Args:
+            sequence (int): Source sequence number.
+            value (float): Temperature value to report.
+
+        Returns:
+            dict: Versioned test event envelope.
+        """
         return dict(v=1, id=str(uuid4()), type='temperature.measured', src=source,
                     seq=sequence, ts='2026-10-29T12:00:00Z', corr=None, data={'value': value})
     def send(item):
+        """Posts an event and checks that the acknowledgement refers to that event.
+
+        Args:
+            item (dict): Test event to submit.
+
+        Returns:
+            dict: Verified response payload.
+        """
         request = Request(base + '/api/v1/events', data=json.dumps(item).encode('utf-8'),
                           headers={'Content-Type': 'application/json'}, method='POST')
         with urlopen(request, timeout=10) as response:
@@ -41,6 +71,17 @@ def run(base):
     before = batch['quantity']
     movement_count = len(snapshot['movements'])
     def stock_event(seq, kind, operation, **data):
+        """Builds a correlated stock event using the same fixture source and lot.
+
+        Args:
+            seq (int): Sequence to assign.
+            kind (str): Stock event type.
+            operation (str): Shared operation identifier.
+            **data: Additional event-specific fields.
+
+        Returns:
+            dict: Envelope for a scan or weight event.
+        """
         item = event(seq, 0)
         item.update(type=kind, data=dict(batchId=batch['id'], operationId=operation, **data))
         return item

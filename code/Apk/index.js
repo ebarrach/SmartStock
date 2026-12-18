@@ -7,6 +7,10 @@ import { ApiStockRepository, demoRepository } from './src/data/repository';
 const repository = apiBaseUrl
   ? new ApiStockRepository(apiBaseUrl)
   : demoRepository;
+/**
+ * Mounts the native SmartStock app with its configured repository.
+ * @returns The root React element.
+ */
 function SmartStockRoot() {
   return React.createElement(App, { repository });
 }

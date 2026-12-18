@@ -31,6 +31,11 @@ test('teste puis sélectionne une adresse privée inédite et conserve son choix
         />,
       );
     });
+    /**
+     * Activates a named action in the connection-profile view.
+     * @param label - Accessibility label of the action.
+     * @returns Completion of the React test update.
+     */
     const press = async (label: string) =>
       act(async () => {
         await tree!.root
@@ -110,6 +115,11 @@ test('modifie et supprime un profil secondaire sans perdre Maison', async () => 
       />,
     );
   });
+  /**
+   * Activates a named action during the pending-operation profile test.
+   * @param label - Accessibility label of the action.
+   * @returns Completion of the React test update.
+   */
   const press = async (label: string) =>
     act(async () => {
       await tree!.root
@@ -158,6 +168,11 @@ test('importe Maison et conserve plusieurs profils après remontage', async () =
       />,
     );
   });
+  /**
+   * Finds an editable connection field by accessibility label.
+   * @param label - Field label used by the test.
+   * @returns The matching rendered input.
+   */
   const field = (label: string) =>
     tree!.root.findAll(
       n =>

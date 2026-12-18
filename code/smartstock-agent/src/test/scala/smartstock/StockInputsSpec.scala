@@ -27,6 +27,21 @@ class StockInputsSpec extends ScalaTestWithActorTestKit with AnyWordSpecLike {
       )
     )
   )
+
+  /** Constructs a durable sensor record for stock correlation.
+    * @param op
+    *   Shared operation identifier.
+    * @param kind
+    *   Sensor record type.
+    * @param value
+    *   Observation payload.
+    * @param seq
+    *   Order of the observation from this producer.
+    * @param at
+    *   Fixture receive time in milliseconds.
+    * @return
+    *   Record ready for submission to the agent fixture.
+    */
   def input(op: String, kind: String, value: JsValue, seq: Long, at: Long): SensorRecord =
     SensorRecord(UUID.randomUUID().toString, op, "cabinet-01", "LOT-C", kind, value, seq, at)
 
@@ -38,6 +53,15 @@ class StockInputsSpec extends ScalaTestWithActorTestKit with AnyWordSpecLike {
       var actor = spawn(InventoryActor(store))
       var pipeline = new StockInputs(actor)(system, ec)
       var sequence = 0L
+
+      /** Submits a paired serial scan and signed weight change to the stock pipeline.
+        * @param serial
+        *   Unit serial observed by the scanner.
+        * @param grams
+        *   Signed weight change in grams.
+        * @return
+        *   The completed operation result or the reason for refusal.
+        */
       def operation(serial: String, grams: Int): Either[DomainError, Boolean] = {
         val op = UUID.randomUUID().toString
         sequence += 1
@@ -97,7 +121,18 @@ class StockInputsSpec extends ScalaTestWithActorTestKit with AnyWordSpecLike {
     }
     "confirmer un retrait avec le moteur local sans service externe" in {
       val store = new InventoryStore {
-        def load(): Inventory = initial; def save(s: Inventory): Unit = ()
+
+        /** Provides predefined stock for a stock-input actor fixture.
+          * @return
+          *   An inventory containing the test product and lot.
+          */
+        def load(): Inventory = initial;
+
+        /** Accepts fixture writes without external persistence.
+          * @param s
+          *   Inventory passed to the test store.
+          */
+        def save(s: Inventory): Unit = ()
       }
       val actor = spawn(InventoryActor(store))
       val pipeline = new StockInputs(actor)(system, ec)
@@ -117,7 +152,18 @@ class StockInputsSpec extends ScalaTestWithActorTestKit with AnyWordSpecLike {
     }
     "confirmer 40 vers39 en Scala puis persister une seule fois" in {
       val store = new InventoryStore {
-        def load(): Inventory = initial; def save(s: Inventory): Unit = ()
+
+        /** Provides predefined stock for the second stock-input actor fixture.
+          * @return
+          *   An inventory containing the test product and lot.
+          */
+        def load(): Inventory = initial;
+
+        /** Accepts fixture writes without external persistence.
+          * @param s
+          *   Inventory passed to the test store.
+          */
+        def save(s: Inventory): Unit = ()
       }
       val actor = spawn(InventoryActor(store))
       val pipeline = new StockInputs(actor)(system, ec)

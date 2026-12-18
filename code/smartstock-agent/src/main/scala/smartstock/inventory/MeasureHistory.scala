@@ -12,6 +12,15 @@ final case class DailyMeasure(
     max: Double
 )
 object MeasureHistory {
+
+  /** Updates daily temperature or humidity statistics for an observation.
+    * @param history
+    *   Existing daily aggregates.
+    * @param reading
+    *   Observation with source, kind and timestamp.
+    * @return
+    *   Updated series, or the prior series for an unsupported reading.
+    */
   def record(history: Vector[DailyMeasure], reading: Reading): Vector[DailyMeasure] = {
     if (!Set("temperature.measured", "humidity.measured")(reading.kind)) history
     else {
@@ -43,6 +52,13 @@ object MeasureHistory {
       }
     }
   }
+
+  /** Rebuilds daily sensor aggregates from stored observations.
+    * @param readings
+    *   Observations to replay.
+    * @return
+    *   Aggregated temperature and humidity rows.
+    */
   def from(readings: Vector[Reading]): Vector[DailyMeasure] =
     readings.foldLeft(Vector.empty[DailyMeasure])(record)
 }

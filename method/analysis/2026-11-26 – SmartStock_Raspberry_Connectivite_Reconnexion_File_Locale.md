@@ -2,7 +2,7 @@
 
 *Raspberry Pi and connectivity · step 3*
 
-> [Step 1 — architecture and tools](SmartStock_Raspberry_Connectivite.md) · [Step 2 — event envelope](SmartStock_Raspberry_Connectivite_Enveloppe_Evenements.md) · **Step 3 — reconnection and local queue**
+> [Step 1 — architecture and tools](2026-11-26%20–%20SmartStock_Raspberry_Connectivite.md) · [Step 2 — event envelope](2026-11-26%20–%20SmartStock_Raspberry_Connectivite_Enveloppe_Evenements.md) · **Step 3 — reconnection and local queue**
 
 A Wi-Fi or BLE link may drop and then come back. This document sets the expected behavior at that time: how the connection is reestablished, and how the Pi keeps the envelope events (step 2) without loss or duplicates. The figures quoted are test values.
 

@@ -19,6 +19,6 @@ npm --prefix code/WebApp/web test
 node code/WebApp/tests/integration-launcher.mjs
 ```
 
-The integration test starts both services with a local simulated broker. Keep ports 5173 and 18119 free for it. The original Scala test sources are preserved in `scala/src/test`. They reference APK-agent APIs outside this Scala module and already failed to compile in the source branch.
+The integration test starts both services with a local simulated broker. Keep ports 5173 and 18119 free for it. It exercises the Web Scala runtime through the proxy. The Scala suites for the APK agent run from `code/smartstock-agent/` with `sbt test`. That module contains the original nine duplicate suites and the three updated suites for the same scenarios and contracts.
 
 The Scala Web inventory retains its original in-memory behavior. Product names are stored in `web/data/medication-names.json`, with an optional local override through `SMARTSTOCK_NAMES_FILE`. The Web version of the Phidget publisher and MKR sketch are under `materiel/`. To build the MKR sketch, copy `arduino_secrets.example.h` to the ignored `arduino_secrets.h` and supply the device's network and broker settings locally. The MQTT topics and sketch behavior are inherited from the source branch.

@@ -62,6 +62,10 @@ unsigned long dernierEnvoiPorte = 0;
 
 // ==================== PUBLICATION MQTT ====================
 
+/**
+ * Publishes one Web firmware event to MQTT when connected.
+ * @param payload Null-terminated JSON message to publish.
+ */
 void publier(const char* payload) {
 
   if (mqtt.connected() &&
@@ -78,6 +82,9 @@ void publier(const char* payload) {
 
 // ==================== ENVOI PORTE ====================
 
+/**
+ * Publishes the current debounced door state.
+ */
 void envoyerPorte() {
 
   // HIGH = fermee
@@ -100,6 +107,9 @@ void envoyerPorte() {
 
 // ==================== LECTURE PORTE ====================
 
+/**
+ * Debounces the reed-switch input and reports a stable door transition.
+ */
 void lirePorte() {
 
   int lecture = digitalRead(REED_PIN);
@@ -136,6 +146,12 @@ void lirePorte() {
 
 // ==================== ENVOI POIDS ====================
 
+/**
+ * Publishes a Web stock movement observation in raw HX711 units.
+ * @param direction Entry or exit inferred from the raw change.
+ * @param valeur Current raw reading.
+ * @param difference Signed change in raw counts.
+ */
 void envoyerPoids(
   const char* direction,
   long valeur,
@@ -158,6 +174,9 @@ void envoyerPoids(
 
 // ==================== LECTURE POIDS ====================
 
+/**
+ * Reads the available HX711 sample, updates the baseline and reports a movement.
+ */
 void lirePoids() {
 
   // Ne bloque plus la detection de la porte
@@ -279,6 +298,9 @@ void lirePoids() {
 
 // ==================== CONNEXION ====================
 
+/**
+ * Restores the Web firmware Wi-Fi and MQTT connections as needed.
+ */
 void connecter() {
 
   unsigned long now = millis();
@@ -360,6 +382,9 @@ void connecter() {
 
 // ==================== SETUP ====================
 
+/**
+ * Initializes Web firmware diagnostics, the reed switch, the scale and MQTT.
+ */
 void setup() {
 
   Serial.begin(115200);
@@ -381,6 +406,9 @@ void setup() {
 
 // ==================== LOOP ====================
 
+/**
+ * Maintains connections and polls the Web firmware sensors in each iteration.
+ */
 void loop() {
 
   connecter();

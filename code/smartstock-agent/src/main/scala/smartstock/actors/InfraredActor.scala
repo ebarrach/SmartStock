@@ -41,8 +41,18 @@ object InfraredActor {
       replyTo: ActorRef[InfraredResult]
   ) extends Command
 
+  /** Creates the infrared actor with a healthy sensor.
+    * @return
+    *   The initial infrared behavior.
+    */
   def apply(): Behavior[Command] = {
 
+    /** Classifies infrared readings with the current sensor status.
+      * @param sensorWorking
+      *   Whether the infrared sensor can report detections.
+      * @return
+      *   The handler for detection and availability messages.
+      */
     def behavior(
         sensorWorking: Boolean
     ): Behavior[Command] = {

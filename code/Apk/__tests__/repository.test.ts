@@ -14,6 +14,10 @@ test('delai reseau explicite puis reprise API sans donnees fictives', async () =
     if (available)
       return Promise.resolve({
         ok: true,
+        /**
+         * Supplies the response body for the snapshot transport double.
+         * @returns The test snapshot.
+         */
         json: async () => snapshot,
       } as Response);
     return new Promise<Response>((_resolve, reject) =>
@@ -50,6 +54,10 @@ test('le fetch navigateur conserve son contexte global', async () => {
     expect(this).toBe(globalThis);
     return Promise.resolve({
       ok: true,
+      /**
+       * Supplies the parsed response body used by the repository test.
+       * @returns The test snapshot.
+       */
       json: async () => snapshot,
     } as Response);
   });
@@ -73,6 +81,10 @@ test('le repository HTTP utilise le meme contrat et signale le mode recu', async
   const demo = await new MockStockRepository().load();
   const transport = jest.fn().mockResolvedValue({
     ok: true,
+    /**
+     * Supplies a real-mode snapshot without demonstration branding.
+     * @returns The fixture with simulated mode disabled.
+     */
     json: async () => ({ ...demo, simulated: false }),
   });
   const repository = new ApiStockRepository(

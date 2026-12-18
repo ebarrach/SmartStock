@@ -1,4 +1,8 @@
 import 'react-native-get-random-values';
+/**
+ * Generates a random operation identifier using the platform crypto API.
+ * @returns A version 4 UUID.
+ */
 export function operationUUID(): string {
   const bytes = new Uint8Array(16);
   globalThis.crypto.getRandomValues(bytes);

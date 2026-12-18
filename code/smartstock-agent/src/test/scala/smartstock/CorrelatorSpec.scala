@@ -8,7 +8,23 @@ import java.util.UUID
 class CorrelatorSpec extends AnyWordSpec {
   val product: Product = Product("compresses", "Compresses", "DM-C", 10, 5)
   val batch: Batch = Batch("LOT-C", product.id, "cabinet", 40, "2027-06-30")
+
+  /** Constructs a scan linked to a test operation.
+    * @param op
+    *   Correlation identifier shared with the weight input.
+    * @return
+    *   Scan input for the fixture cabinet and lot.
+    */
   def scan(op: UUID): ScanInput = ScanInput(UUID.randomUUID(), op, "cabinet-01", batch.id, "DM-C")
+
+  /** Constructs a linked weight variation for a test operation.
+    * @param op
+    *   Correlation identifier shared with the scan.
+    * @param grams
+    *   Signed weight change to simulate.
+    * @return
+    *   Weight input in grams.
+    */
   def weight(op: UUID, grams: Double = -10): WeightInput =
     WeightInput(UUID.randomUUID(), op, "cabinet-01", batch.id, grams)
   val correlator = new Correlator()

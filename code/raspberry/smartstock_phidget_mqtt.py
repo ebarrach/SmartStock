@@ -17,6 +17,14 @@ MQTT_TOPIC = os.environ.get("SMARTSTOCK_MQTT_TOPIC", "smartstock/events")
 
 class Sensor:
     def __init__(self, name, constructor, read_value, unit):
+        """Stores a sensor constructor and reader without opening the connection.
+
+        Args:
+            name (str): Sensor identifier for telemetry.
+            constructor (Callable): Factory for the matching Phidget device.
+            read_value (Callable): Function that obtains a measurement from the device.
+            unit (str): Measurement unit published by the gateway.
+        """
         self.name = name
         self.constructor = constructor
         self.read_value = read_value
@@ -26,6 +34,13 @@ class Sensor:
         self.next_attempt = 0
 
     def update_status(self, connected, client, ready):
+        """Publishes a Phidget status transition after the broker accepts it.
+
+        Args:
+            connected (bool): Current device availability.
+            client (Client): Connected MQTT publisher.
+            ready (Event): Signal indicating broker connectivity.
+        """
         if self.online == connected:
             return
         self.online = connected
@@ -37,6 +52,12 @@ class Sensor:
         })
 
     def read(self, client, ready):
+        """Opens or reads a configured Phidget and publishes its status and reading.
+
+        Args:
+            client (Client): MQTT publisher used for telemetry.
+            ready (Event): Signal indicating broker connectivity.
+        """
         now = time.monotonic()
         if self.device is None:
             if now < self.next_attempt:
@@ -70,6 +91,16 @@ class Sensor:
 
 
 def publish(client, ready, event):
+    """Attaches a source, timestamp and event identity before sending telemetry.
+
+    Args:
+        client (Client): Paho MQTT client.
+        ready (Event): Signal indicating broker connectivity.
+        event (dict): Sensor data to publish.
+
+    Returns:
+        bool: Whether the broker accepted the publish.
+    """
     if not ready.is_set():
         return
     event["id"] = str(uuid4())
@@ -78,6 +109,7 @@ def publish(client, ready, event):
 
 
 def main():
+    """Runs the Phidget MQTT publisher until it is interrupted."""
     password = os.environ.get("SMARTSTOCK_MQTT_PASSWORD") or getpass.getpass("Mot de passe MQTT : ")
     connected = threading.Event()
     sensors = []
@@ -85,6 +117,15 @@ def main():
     client.username_pw_set(MQTT_USER, password)
 
     def on_connect(_client, _userdata, _flags, reason_code, _properties):
+        """Marks the Phidget publisher as ready after a successful MQTT connection.
+
+        Args:
+            _client (Client): MQTT client supplied by Paho.
+            _userdata (object): Client context, unused here.
+            _flags (object): Connection flags supplied by Paho.
+            reason_code (ReasonCode): Broker connection result.
+            _properties (object): MQTT metadata, unused here.
+        """
         if reason_code.is_failure:
             print(f"[MQTT] Connexion refusee : {reason_code}", flush=True)
             connected.clear()
@@ -95,6 +136,15 @@ def main():
                 sensor.online = None  # Republish actual status after broker reconnection.
 
     def on_disconnect(_client, _userdata, _flags, reason_code, _properties):
+        """Marks the Phidget publisher as disconnected until it reconnects.
+
+        Args:
+            _client (Client): MQTT client supplied by Paho.
+            _userdata (object): Client context, unused here.
+            _flags (object): Disconnection flags supplied by Paho.
+            reason_code (ReasonCode): Broker or transport disconnection reason.
+            _properties (object): MQTT metadata, unused here.
+        """
         print(f"[MQTT] Deconnecte : {reason_code}", flush=True)
         connected.clear()
 

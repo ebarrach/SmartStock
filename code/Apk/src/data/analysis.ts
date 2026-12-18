@@ -78,7 +78,17 @@ export type AnalysisReport = {
 export function parseAnalysis(value: unknown): AnalysisReport {
   if (!value || typeof value !== 'object') throw Error('Analyse API invalide');
   const r = value as AnalysisReport;
+  /**
+   * Checks whether an API field is a finite number.
+   * @param v - Untrusted field value.
+   * @returns Whether the field is numeric and finite.
+   */
   const finite = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
+  /**
+   * Accepts a missing measurement or a finite number.
+   * @param v - Untrusted measurement value.
+   * @returns Whether the API measurement can be plotted or marked missing.
+   */
   const optional = (v: unknown) => v === null || finite(v);
   if (
     !Array.isArray(r.products) ||

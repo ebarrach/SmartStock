@@ -23,6 +23,12 @@ type Settings = {
 };
 type Pending = { path: string; method: string; data: object; id: string };
 
+/**
+ * Displays the server sensor mode, tare and calibration commands.
+ * @param props.baseUrl - API origin for settings requests.
+ * @param props.onChanged - Callback refreshing application data after a setting changes.
+ * @returns Settings panel using the connected API.
+ */
 export function ServerSettingsPanel({
   baseUrl,
   onChanged,
@@ -82,6 +88,10 @@ export function ServerSettingsPanel({
     const timer = setInterval(refresh, 5000);
     return () => clearInterval(timer);
   }, [refresh]);
+  /**
+   * Runs one server settings command and retains its identifier for any retry.
+   * @param command - Pending command with its method, payload and idempotency key.
+   */
   const execute = async (command: Pending) => {
     if (running.current) return;
     running.current = true;
@@ -100,6 +110,13 @@ export function ServerSettingsPanel({
       running.current = false;
     }
   };
+  /**
+   * Builds and submits a newly identified server settings command.
+   * @param path - API settings endpoint.
+   * @param data - Command payload.
+   * @param method - HTTP method used for the mutation.
+   * @returns Completion of the command execution.
+   */
   const send = (path: string, data: object, method = 'POST') =>
     execute({ path, data, method, id: operationUUID() });
   const selected = settings?.scales.find(s => s.source === source);

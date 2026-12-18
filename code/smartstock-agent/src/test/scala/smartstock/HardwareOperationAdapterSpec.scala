@@ -29,6 +29,15 @@ class HardwareOperationAdapterSpec extends AnyWordSpec {
         "captureId" -> JsString(capture),
         "rawDelta" -> JsNumber(-100)
       )
+
+      /** Invokes the hardware adapter with the selected fixtures.
+        * @param s
+        *   Inventory supplying test calibration and mode.
+        * @param m
+        *   Raw hardware payload represented as JSON.
+        * @return
+        *   Optional correlated event or validation error.
+        */
       def result(s: Inventory = state, m: JsObject = message) =
         HardwareOperationAdapter.envelope(m.compactPrint, s)
       val first = result().toOption.get.get.parseJson.asJsObject

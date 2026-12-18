@@ -8,6 +8,12 @@ import {
 } from 'react-native-vision-camera';
 import { Action, Message } from '../ui/components';
 
+/**
+ * Displays the rear camera with permission and foreground checks.
+ * @param props.active - Whether the view may process camera frames.
+ * @param props.onCodes - Callback receiving decoded DataMatrix values.
+ * @returns The camera preview or the appropriate guidance.
+ */
 export function CameraPreview({
   active,
   onCodes,
@@ -41,6 +47,10 @@ export function CameraPreview({
   }, [active, request]);
   const scanner = useCodeScanner({
     codeTypes: ['data-matrix'],
+    /**
+     * Forwards DataMatrix values from active foreground captures.
+     * @param codes - Code detections supplied by the camera.
+     */
     onCodeScanned: codes => {
       if (!active || !foreground) return;
       const values = codes

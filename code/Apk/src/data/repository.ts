@@ -58,6 +58,11 @@ export interface StockRepository {
   analyse?(months: number, signal?: AbortSignal): Promise<AnalysisReport>;
 }
 
+/**
+ * Validates that a response field is a JSON object.
+ * @param value - Untrusted JSON input.
+ * @returns Object with unverified field values.
+ */
 function record(value: unknown): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     throw new Error('Réponse API invalide');
@@ -86,8 +91,19 @@ export function parseSnapshot(value: unknown): Snapshot {
   if (typeof data.simulated !== 'boolean') {
     throw new Error('Mode API absent');
   }
+  /**
+   * Checks that each required key contains text.
+   * @param item - Response object being validated.
+   * @param keys - Required text keys.
+   * @returns Whether all listed fields are strings.
+   */
   const strings = (item: Record<string, unknown>, keys: string[]) =>
     keys.every(key => typeof item[key] === 'string');
+  /**
+   * Checks that a JSON value is a finite number.
+   * @param n - Untrusted response field.
+   * @returns Whether the value is numeric and finite.
+   */
   const finite = (n: unknown) => typeof n === 'number' && Number.isFinite(n);
   for (const raw of data.products as unknown[]) {
     const p = record(raw);
@@ -145,6 +161,11 @@ export function parseSnapshot(value: unknown): Snapshot {
   return data as unknown as Snapshot;
 }
 
+/**
+ * Validates the catalog returned by a repository.
+ * @param value - Untrusted catalog payload.
+ * @returns Parsed product definitions and their example-data flag.
+ */
 function parseCatalogue(value: unknown): CatalogDefinition {
   const catalog = value as CatalogDefinition;
   if (
@@ -180,37 +201,79 @@ function parseCatalogue(value: unknown): CatalogDefinition {
 }
 export class MockStockRepository implements StockRepository {
   readonly mode = 'simulated' as const;
+  /**
+   * Reads and validates the bundled demonstration catalog.
+   * @returns The demonstration catalog.
+   */
   async catalogue(): Promise<CatalogDefinition> {
     return parseCatalogue(demoCatalog);
   }
+  /**
+   * Selects the bundled analytics fixture for a supported reporting period.
+   * @param months - Requested number of months.
+   * @returns Validated demonstration report.
+   */
   async analyse(months: number): Promise<AnalysisReport> {
     return parseAnalysis(analyses[String(months) as keyof typeof analyses]);
   }
+  /**
+   * Returns a new snapshot from the bundled demonstration data.
+   * @returns Validated demonstration inventory.
+   */
   async load(): Promise<Snapshot> {
     return parseSnapshot(JSON.parse(JSON.stringify(demo)));
   }
 }
 export class ApiStockRepository implements StockRepository {
   readonly mode = 'api' as const;
+  /**
+   * Fetches and validates the catalog from the connected server.
+   * @returns The current API catalog.
+   */
   async catalogue(): Promise<CatalogDefinition> {
     return parseCatalogue(await this.request('/catalog'));
   }
+  /**
+   * Creates a stock repository bound to one API origin.
+   * @param baseUrl - Configured origin used for versioned endpoints.
+   * @param transport - HTTP client used to send requests.
+   */
   constructor(
     private readonly baseUrl: string,
     private readonly transport: typeof fetch = globalThis.fetch.bind(
       globalThis,
     ),
   ) {}
+  /**
+   * Fetches and validates a server inventory snapshot.
+   * @param signal - Optional cancellation from the caller.
+   * @returns Current stock, readings, movements and alert data.
+   */
   async load(signal?: AbortSignal): Promise<Snapshot> {
     return parseSnapshot(await this.request('/snapshot', signal));
   }
+  /**
+   * Fetches and validates the server's analytical report.
+   * @param months - Number of months to query.
+   * @param signal - Optional cancellation from the caller.
+   * @returns Report for the requested period.
+   */
   async analyse(months: number, signal?: AbortSignal): Promise<AnalysisReport> {
     return parseAnalysis(
       await this.request('/analytics?months=' + months, signal),
     );
   }
+  /**
+   * Reads JSON from the versioned API with timeout and cancellation support.
+   * @param path - Endpoint path relative to the versioned API.
+   * @param signal - Optional caller cancellation.
+   * @returns Decoded API response.
+   */
   private async request(path: string, signal?: AbortSignal): Promise<unknown> {
     const controller = new AbortController();
+    /**
+     * Cancels access to the current endpoint when the timeout or caller signal fires.
+     */
     const abort = () => controller.abort();
     if (signal?.aborted) {
       controller.abort();

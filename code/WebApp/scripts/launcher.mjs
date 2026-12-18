@@ -18,6 +18,11 @@ const mqttUser = process.env.SMARTSTOCK_MQTT_USER || 'smartstock_mqtt';
 const password = process.env.SMARTSTOCK_MQTT_PASSWORD;
 const token = randomBytes(32).toString('hex');
 const children = [];
+/**
+ * Waits for the requested delay.
+ * @param {number} ms - Delay in milliseconds.
+ * @returns {Promise<void>} A promise that resolves after the delay.
+ */
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 let interrupted = false;
 let signalResolve;
@@ -69,6 +74,9 @@ function connectToBroker() {
       socket.destroy();
       resolve(result);
     });
+    /**
+     * Closes the broker probe and reports that the configured endpoint is unreachable.
+     */
     const fail = () => {
       socket.destroy();
       reject(new Error(`Mosquitto inaccessible sur ${host}:${mqttPort}. Sur le Raspberry Pi, tape hostname -I, puis relance avec l'IPv4 correcte. Verifie aussi le Wi-Fi et Mosquitto.`));

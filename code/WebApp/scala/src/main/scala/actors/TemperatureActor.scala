@@ -16,8 +16,19 @@ object TemperatureActor {
   case class SetThresholds(min: Double, max: Double, replyTo: ActorRef[TemperatureResult]) extends Command
   case class GetStatus(replyTo: ActorRef[Option[TemperatureResult]]) extends Command
 
+  /**
+   * Creates the Web temperature monitor with the default limits.
+   * @return The initial temperature behavior.
+   */
   def apply(): Behavior[Command] = running(15.0, 25.0, None)
 
+  /**
+   * Classifies temperature readings and applies changes to configured limits.
+   * @param min Lower temperature limit in degrees Celsius.
+   * @param max Upper temperature limit in degrees Celsius.
+   * @param latest Most recent result, when available.
+   * @return The handler for the supplied limits and most recent result.
+   */
   private def running(min: Double, max: Double, latest: Option[TemperatureResult]): Behavior[Command] =
     Behaviors.receiveMessage {
       case MeasureTemperature(v, reply) =>

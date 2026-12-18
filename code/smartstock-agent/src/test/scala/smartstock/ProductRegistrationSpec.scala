@@ -20,6 +20,17 @@ class ProductRegistrationSpec extends ScalaTestWithActorTestKit with AnyWordSpec
       val server = new ApiServer(actor, scanOnlySettings = ScanOnlySettings(true, true))(system);
       server.start()
       val client = HttpClient.newHttpClient()
+
+      /** Posts JSON to the product registration API with an explicit idempotency key.
+        * @param path
+        *   Path relative to the versioned API.
+        * @param value
+        *   Product or lot request body.
+        * @param id
+        *   Command identifier used for the request.
+        * @return
+        *   HTTP response for the mutation.
+        */
       def post(path: String, value: JsValue, id: String = UUID.randomUUID().toString) = client.send(
         HttpRequest
           .newBuilder(URI.create(s"http://127.0.0.1:${server.port}/api/v1$path"))
@@ -121,6 +132,13 @@ class ProductRegistrationSpec extends ScalaTestWithActorTestKit with AnyWordSpec
         "auto",
         ScanOnlySettings(true, true)
       )
+
+      /** Runs a scan against the supplied registration fixture and extracts its refusal.
+        * @param state
+        *   Inventory against which to run the scan.
+        * @return
+        *   The code of the expected domain error.
+        */
       def code(state: Inventory) = InventoryRules
         .execute(state, scan, UUID.randomUUID().toString, java.time.Clock.systemUTC())
         .left

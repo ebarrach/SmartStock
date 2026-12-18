@@ -22,6 +22,20 @@ final case class EventEnvelope(
 
 object EventEnvelope {
   // Boundary adapter for transport metadata; no stock logic belongs here.
+  /** Constructs an event envelope after validating its identifier, time and sequence.
+    * @param id
+    *   Event UUID in text form.
+    * @param source
+    *   Nonempty name of the event producer.
+    * @param seq
+    *   Nonnegative sequence in text form.
+    * @param ts
+    *   ISO instant when the event occurred.
+    * @param event
+    *   Typed event payload.
+    * @return
+    *   Validated envelope or the parsing failure.
+    */
   def parse(
       id: String,
       source: String,

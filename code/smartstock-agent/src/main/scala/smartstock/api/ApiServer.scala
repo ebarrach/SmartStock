@@ -39,18 +39,56 @@ final class ApiServer(
   private val inputs = stockInputs.getOrElse(new StockInputs(inventory)(system, ec))
   private val server = HttpServer.create(new InetSocketAddress(bind, requestedPort), 32)
   server.setExecutor(executor)
+
+  /** Gets the actual port bound by the HTTP server.
+    * @return
+    *   The listening TCP port.
+    */
   def port: Int = server.getAddress.getPort
+
+  /** Starts processing requests on the bound HTTP server.
+    */
   def start(): Unit = server.start()
+
+  /** Stops the server and shuts down its request executor.
+    */
   def close(): Unit = { server.stop(0); executor.shutdownNow() }
 
+  /** Converts an inventory rejection to the API error shape.
+    * @param e
+    *   Domain rejection returned by an actor or route.
+    * @return
+    *   HTTP status and JSON error body.
+    */
   private def error(e: DomainError): (Int, JsValue) =
     e.status -> JsObject("code" -> JsString(e.code), "message" -> JsString(e.message))
+
+  /** Requests the latest state from the canonical inventory writer.
+    * @return
+    *   A future containing the current inventory snapshot.
+    */
   private def snapshot(): Future[Inventory] = inventory.ask[Inventory](InventoryActor.Get.apply)
+
+  /** Submits an idempotent command to the inventory actor.
+    * @param operation
+    *   Inventory command to apply.
+    * @param id
+    *   Command identity used for deduplication.
+    * @return
+    *   A future with a public snapshot or an HTTP error.
+    */
   private def execute(operation: InventoryOperation, id: String): Future[(Int, JsValue)] =
     inventory.ask[Either[DomainError, Inventory]](InventoryActor.Execute(operation, id, _)).map {
       case Left(e)      => error(e)
       case Right(state) => 200 -> publicSnapshot(state)
     }
+
+  /** Serializes the public inventory and derives current alerts.
+    * @param state
+    *   Canonical inventory snapshot to serialize.
+    * @return
+    *   The snapshot body exposed to API clients.
+    */
   private def publicSnapshot(state: Inventory): JsObject = JsObject(
     "products" -> state.products.toJson,
     "batches" -> state.batches.toJson,
@@ -61,6 +99,12 @@ final class ApiServer(
     "archivedProductIds" -> state.serverSettings.toVector.flatMap(_.archivedProducts).toJson
   )
 
+  /** Serializes the effective sensor mode and calibration information.
+    * @param state
+    *   Inventory containing the persisted settings and readings.
+    * @return
+    *   The public settings object.
+    */
   private def settingsJson(state: Inventory): JsObject = {
     val config = state.serverSettings.getOrElse(
       ServerSettings(withoutSensors =
@@ -90,6 +134,12 @@ final class ApiServer(
     )
   }
 
+  /** Reads and parses the HTTP request body as a JSON object.
+    * @param x
+    *   Exchange supplying the request stream.
+    * @return
+    *   The decoded request object.
+    */
   private def body(x: HttpExchange): JsObject = {
     require(
       Option(x.getRequestHeaders.getFirst("Content-Type"))
@@ -100,6 +150,13 @@ final class ApiServer(
     require(bytes.length <= 65536, "Corps trop volumineux")
     new String(bytes, UTF_8).parseJson.asJsObject
   }
+
+  /** Reads the command identifier used for idempotent mutations.
+    * @param x
+    *   Exchange supplying the command header.
+    * @return
+    *   The identifier associated with the HTTP request.
+    */
   private def commandId(x: HttpExchange): String =
     Option(x.getRequestHeaders.getFirst("X-Command-Id"))
       .flatMap(value =>
@@ -111,6 +168,12 @@ final class ApiServer(
       )
       .getOrElse("")
 
+  /** Dispatches an HTTP request to the corresponding API route.
+    * @param x
+    *   Exchange carrying the method, path and request data.
+    * @return
+    *   A future with its status and JSON body.
+    */
   private def route(x: HttpExchange): Future[(Int, JsValue)] = {
     val path = x.getRequestURI.getPath.stripSuffix("/")
     val query = Option(x.getRequestURI.getRawQuery)
@@ -504,6 +567,13 @@ final class ApiServer(
           case NonFatal(_) =>
             Future.successful(error(DomainError("invalid_input", "JSON ou champs invalides")))
         }
+
+      /** Writes and closes the JSON response for the current exchange.
+        * @param code
+        *   HTTP response status.
+        * @param value
+        *   JSON response body.
+        */
       def send(code: Int, value: JsValue): Unit = try {
         val bytes = value.compactPrint.getBytes(UTF_8)
         x.getResponseHeaders.set("Content-Type", "application/json; charset=utf-8")

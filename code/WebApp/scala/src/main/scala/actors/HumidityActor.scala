@@ -13,8 +13,17 @@ object HumidityActor {
   case class MeasureHumidity(value: Double, replyTo: ActorRef[HumidityResult]) extends Command
   case class GetStatus(replyTo: ActorRef[Option[HumidityResult]]) extends Command
 
+  /**
+   * Creates the Web humidity monitor before the first measurement.
+   * @return The initial humidity behavior.
+   */
   def apply(): Behavior[Command] = running(None)
 
+  /**
+   * Classifies humidity readings and answers queries for the latest result.
+   * @param latest Most recent humidity result, when available.
+   * @return The command handler carrying the latest classification.
+   */
   private def running(latest: Option[HumidityResult]): Behavior[Command] =
     Behaviors.receiveMessage {
       case MeasureHumidity(v, reply) =>

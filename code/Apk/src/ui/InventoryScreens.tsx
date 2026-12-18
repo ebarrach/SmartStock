@@ -4,6 +4,11 @@ import { Thermometer, Droplets, Fan, Package } from './icons';
 import { Snapshot, Batch } from '../data/repository';
 import { Action, Card, Field, Message, Title } from './components';
 import { theme } from './theme';
+/**
+ * Filters a snapshot for active cabinet batches and relevant activity.
+ * @param snapshot - Latest repository snapshot, if available.
+ * @returns Cabinet batches, movements and alerts for the operational views.
+ */
 export function cabinetData(snapshot: Snapshot | null) {
   const batches =
     snapshot?.batches.filter(
@@ -35,6 +40,14 @@ export function cabinetData(snapshot: Snapshot | null) {
       ) ?? [],
   };
 }
+/**
+ * Shows the cabinet stock in a searchable, filterable layout.
+ * @param props.snapshot - Latest inventory snapshot.
+ * @param props.wide - Whether to use the wide layout.
+ * @param props.onDetail - Callback opening a selected batch.
+ * @param props.empty - Whether to render the existing empty-stock demonstration.
+ * @returns Stock list or an unavailable-state message.
+ */
 export function StockScreen({
   snapshot,
   wide,
@@ -125,6 +138,12 @@ export function StockScreen({
     </>
   );
 }
+/**
+ * Displays the main cabinet measurements and stock indicators.
+ * @param props.snapshot - Latest inventory snapshot.
+ * @param props.columns - Number of indicator columns to render.
+ * @returns Dashboard cards or an unavailable-state message.
+ */
 export function Dashboard({
   snapshot,
   columns,
@@ -202,6 +221,13 @@ export function Dashboard({
     </>
   );
 }
+/**
+ * Displays a cabinet batch and its product details.
+ * @param props.snapshot - Latest inventory snapshot.
+ * @param props.batchId - Identifier of the requested batch.
+ * @param props.onBack - Callback returning to the stock list.
+ * @returns Batch detail view with a return action.
+ */
 export function DetailScreen({
   snapshot,
   batchId,
@@ -234,6 +260,12 @@ export function DetailScreen({
     </>
   );
 }
+/**
+ * Displays cabinet movements or alerts from the current snapshot.
+ * @param props.snapshot - Latest inventory snapshot.
+ * @param props.alerts - Whether to display alerts instead of movements.
+ * @returns The selected activity list or its empty state.
+ */
 export function ActivityScreen({
   snapshot,
   alerts,

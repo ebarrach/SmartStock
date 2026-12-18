@@ -39,6 +39,11 @@ import {
   saveConnection,
 } from './data/connection';
 const c = theme.colors;
+/**
+ * Renders navigation and inventory features using the selected repository.
+ * @param props.repository - Initial repository for the configured application mode.
+ * @returns The application component.
+ */
 export default function SmartStockApp({
   repository = demoRepository,
 }: {
@@ -48,6 +53,9 @@ export default function SmartStockApp({
   const [scannerOpen, setScannerOpen] = useState(false);
   const [returnScreen, setReturnScreen] =
     useState<Destination>('Tableau de bord');
+  /**
+   * Opens replenishment suggestions and remembers the source screen.
+   */
   const openSuggestions = () => {
     setReturnScreen(screen);
     setScreen('Suggestions');
@@ -67,6 +75,10 @@ export default function SmartStockApp({
   const layout = layoutForWidth(width),
     wide = layout.navigation === 'sidebar',
     demo = active.mode === 'simulated';
+  /**
+   * Selects the current application destination.
+   * @param destination - View to display.
+   */
   const navigate = (destination: Destination) => setScreen(destination);
   useEffect(() => {
     let mounted = true;
@@ -85,6 +97,9 @@ export default function SmartStockApp({
         if (mounted) {
           setOverride({
             mode: 'api',
+            /**
+             * Reports an unreadable saved connection without returning demonstration data.
+             */
             load: async () => {
               throw Error(
                 'Connexion enregistrée illisible. Configurez le serveur dans Connexion.',
@@ -104,6 +119,9 @@ export default function SmartStockApp({
       mounted = false;
     };
   }, []);
+  /**
+   * Validates the API address, checks pending scan ownership and connects the repository.
+   */
   const connect = async () => {
     try {
       const address = normalizeServer(url, Platform.OS === 'web');

@@ -895,20 +895,20 @@ SmartStock/
                 2025-00-00 – Title - Purpose.txt
             Meeting/
                 2025-00-00 – Title - Purpose.txt
-            Mounting Specification.pdf
-            Power & Compatibility Analysis.pdf
-            SmartStock_Piles_Avec_Sac - Vue complète - Wi-Fi et sac BLE.pdf
+            2026-10-19 – Mounting Specification.pdf
+            2026-10-19 – Power & Compatibility Analysis.pdf
+            2026-10-19 – UI Mockups & Acceptance Criteria.pdf
+            2026-11-26 – SmartStock_Piles_Avec_Sac - Vue complète - Wi-Fi et sac BLE.pdf
             Step Charter/
                 2025-00-00 – Title - Purpose.txt
-            UI Mockups & Acceptance Criteria.pdf
-            clickup-export.xlsx
-            mobile_user_flows_specification_ss_003_2.md
-            react_native_architecture_ss_003_1.md
-            ui_mockups_acceptance_criteria_ss_003_3.md
+            2026-11-26 – clickup-export.xlsx
+            2026-11-26 – mobile_user_flows_specification_ss_003_2.md
+            2026-11-26 – react_native_architecture_ss_003_1.md
+            2026-11-26 – ui_mockups_acceptance_criteria_ss_003_3.md
         design/
             2025-00-00 – Title - Purpose.txt
-            MOBILE_PARCOURS.md
-            SCALA_ACTORS.md
+            2026-11-26 – MOBILE_PARCOURS.md
+            2026-12-18 – SCALA_ACTORS.md
         implementation/
             2025-00-00 – Title - Purpose.txt
             StructureCode.class

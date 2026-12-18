@@ -33,6 +33,10 @@ object SmartStockManager {
   case class GetBatchExpirationAlerts(today: LocalDate, days: Int, replyTo: ActorRef[Vector[MedicationBatch]]) extends Command
   case class GetHistory(replyTo: ActorRef[Vector[StockMovement]]) extends Command
 
+  /**
+   * Starts the Web actors and routes scan and sensor commands to them.
+   * @return The manager behavior shared by MQTT and REST.
+   */
   def apply(): Behavior[Command] = Behaviors.setup { ctx =>
     val batches = ctx.spawn(BatchActor(), "batches")
     val workflow = ctx.spawn(StockWorkflowActor(batches), "workflow")

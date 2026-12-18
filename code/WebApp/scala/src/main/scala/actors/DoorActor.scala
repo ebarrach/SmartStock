@@ -11,7 +11,18 @@ object DoorActor {
   private case object TooLong extends Command
   case class DoorStatus(open: Boolean, alert: Boolean, known: Boolean = true)
 
+  /**
+   * Creates the Web door monitor and its open-door timer.
+   * @return The initial door behavior.
+   */
   def apply(): Behavior[Command] = Behaviors.withTimers { timers =>
+    /**
+     * Updates door state and raises an alert when the timer expires while open.
+     * @param open Whether the door is currently open.
+     * @param alert Whether the open-door timer expired.
+     * @param known Whether door state is available.
+     * @return The command handler for the current door state.
+     */
     def running(open: Boolean, alert: Boolean, known: Boolean = true): Behavior[Command] =
       Behaviors.receiveMessage {
 

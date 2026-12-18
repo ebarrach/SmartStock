@@ -19,6 +19,18 @@ object EventRouter {
   final case class Forwarded(id: UUID) extends Result
   final case class Rejected(id: UUID, reason: String) extends Result
 
+  /** Builds the typed router for stock, environment and alert events.
+    * @param stock
+    *   Actor receiving inventory events.
+    * @param environment
+    *   Actor receiving measurement events.
+    * @param alerts
+    *   Actor receiving alert events.
+    * @param responseTimeout
+    *   Maximum wait for a delivery acknowledgement.
+    * @return
+    *   The behavior that acknowledges routed commands.
+    */
   def apply(
       stock: ActorRef[Delivery],
       environment: ActorRef[Delivery],

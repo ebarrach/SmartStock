@@ -31,6 +31,11 @@ export default defineConfig({
       '/agent': {
         target:
           process.env.SMARTSTOCK_API_PROXY_TARGET || 'http://127.0.0.1:18119',
+        /**
+         * Strips the local proxy prefix before sending to the agent.
+         * @param {string} p - Path starting with the development proxy prefix.
+         * @returns Rewritten API path.
+         */
         rewrite: p => p.replace(/^\/agent/, ''),
       },
     },

@@ -34,9 +34,30 @@ final class JsonDirectoryStore(
     "sensors.json",
     "metadata.json"
   )
+
+  /** Computes a digest for verifying a stored JSON section.
+    * @param bytes
+    *   Contents to hash.
+    * @return
+    *   Hexadecimal SHA-256 digest.
+    */
   private def hash(bytes: Array[Byte]): String =
     MessageDigest.getInstance("SHA-256").digest(bytes).map(b => f"${b & 255}%02x").mkString
+
+  /** Reads and parses a UTF-8 persistence file.
+    * @param path
+    *   File to read.
+    * @return
+    *   Decoded JSON value.
+    */
   private def read(path: Path): JsValue = Files.readString(path, UTF_8).parseJson
+
+  /** Flushes a JSON value to a temporary file before atomically replacing its target.
+    * @param path
+    *   Target persistence file.
+    * @param value
+    *   JSON section to commit.
+    */
   private def atomic(path: Path, value: JsValue): Unit = {
     Files.createDirectories(directory)
     val temp = Files.createTempFile(directory, ".transaction-", ".tmp")
@@ -50,6 +71,13 @@ final class JsonDirectoryStore(
       Files.move(temp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
     } finally Files.deleteIfExists(temp)
   }
+
+  /** Builds the serial ledger from each unit's last recorded movement.
+    * @param state
+    *   Inventory whose movement history records serial state.
+    * @return
+    *   JSON array of current serial presence entries.
+    */
   private def serials(state: Inventory): JsValue = {
     val last = state.movements
       .filter(_.serial.nonEmpty)
@@ -72,6 +100,13 @@ final class JsonDirectoryStore(
       }
     JsArray(last)
   }
+
+  /** Splits a snapshot into the named JSON sections of the directory store.
+    * @param state
+    *   Inventory to serialize across files.
+    * @return
+    *   Section payloads keyed by persistence filename.
+    */
   private def sections(state: Inventory): Map[String, JsValue] = {
     val config = state.serverSettings.getOrElse(ServerSettings())
     Map(
@@ -102,6 +137,13 @@ final class JsonDirectoryStore(
       )
     )
   }
+
+  /** Writes every section of the selected inventory version.
+    * @param state
+    *   Snapshot supplying the section data.
+    * @param hooks
+    *   Whether to signal each write to the transaction stage callback.
+    */
   private def writeSections(state: Inventory, hooks: Boolean): Unit = {
     val data = sections(state)
     files.foreach { name =>
@@ -109,6 +151,13 @@ final class JsonDirectoryStore(
       if (hooks) stage("file:" + name)
     }
   }
+
+  /** Builds the commit marker with checksums for every section.
+    * @param id
+    *   Transaction identity to record.
+    * @return
+    *   JSON marker linking an operation to its stored sections.
+    */
   private def commit(id: String): JsObject = JsObject(
     "schemaVersion" -> JsNumber(1),
     "transactionId" -> JsString(id),
@@ -116,9 +165,18 @@ final class JsonDirectoryStore(
       files.map(name => name -> JsString(hash(Files.readAllBytes(directory.resolve(name))))).toMap
     )
   )
+
+  /** Checks whether the selected transaction owns the current commit marker.
+    * @param id
+    *   Transaction identity to compare.
+    * @return
+    *   Whether the marker records the supplied transaction.
+    */
   private def committed(id: String): Boolean = Files.exists(marker) &&
     read(marker).asJsObject.fields("transactionId") == JsString(id)
 
+  /** Recovers an interrupted write using the journal and commit marker.
+    */
   private def recover(): Unit = if (Files.exists(journal)) {
     stage("recover")
     val record = read(journal).asJsObject.fields

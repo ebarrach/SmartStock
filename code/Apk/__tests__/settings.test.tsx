@@ -4,6 +4,10 @@ import { ServerSettingsPanel } from '../src/ui/ServerSettingsPanel';
 import { ActivityScreen, cabinetData } from '../src/ui/InventoryScreens';
 import { MockStockRepository } from '../src/data/repository';
 jest.mock('../src/scanner/identifiers', () => ({
+  /**
+   * Supplies a stable command identifier for the settings test.
+   * @returns The fixed test UUID.
+   */
   operationUUID: () => '12345678-1234-4234-8234-123456789012',
 }));
 jest.mock('../src/ui/icons', () => ({}));
@@ -16,6 +20,10 @@ test('affiche le mode du serveur et envoie un choix explicite avec identifiant d
       mode = JSON.parse(String(init.body)).withoutSensors;
     return {
       ok: true,
+      /**
+       * Supplies the current mode-controlled settings response.
+       * @returns Server settings for the mounted component.
+       */
       json: async () => ({
         withoutSensors: mode,
         persistent: true,
