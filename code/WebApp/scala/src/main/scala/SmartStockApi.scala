@@ -14,6 +14,11 @@ import scala.concurrent.duration._
 import scala.util.Try
 
 object SmartStockApi {
+  /**
+   * Starts the Web REST API against the actor system's stock manager.
+   * @param system actor system that owns the stock manager
+   * @return running HTTP server to stop at shutdown
+   */
   def start(system: ActorSystem[SmartStockMqttMain.Command]): HttpServer = {
     implicit val timeout: Timeout = Timeout(5.seconds)
     implicit val scheduler: akka.actor.typed.Scheduler = system.scheduler
@@ -26,14 +31,29 @@ object SmartStockApi {
     val origin = sys.env.getOrElse("SMARTSTOCK_CORS_ORIGIN", "http://localhost:5173")
     val server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0)
 
+    /**
+     * Requests a manager reply within the HTTP handler's timeout.
+     * @tparam A expected reply type
+     * @param f builds the manager command from its reply address
+     * @return reply received from the manager
+     */
     def ask[A](f: akka.actor.typed.ActorRef[A] => SmartStockManager.Command): A =
       Await.result(manager.ask[A](f), 5.seconds)
 
+    /**
+     * Encodes a batch with the identifiers and expiration used by the browser.
+     * @param b batch returned by the stock manager
+     * @return JSON object with the batch ID, GTIN, quantity and expiration
+     */
     def batchJson(b: MedicationBatch): ujson.Value = ujson.Obj(
       "batchId" -> b.batchId, "gtin" -> b.medicationId,
       "quantity" -> b.quantity, "expiration" -> b.expirationDate.toString
     )
 
+    /**
+     * Collects active measurement, door and sensor failure alerts.
+     * @return JSON entries for the alerts currently reported by the actors
+     */
     def alerts(): Vector[ujson.Value] = {
       val temp = ask[Option[TemperatureActor.TemperatureResult]](SmartStockManager.GetTemperature.apply)
       val hum = ask[Option[HumidityActor.HumidityResult]](SmartStockManager.GetHumidity.apply)
@@ -54,6 +74,12 @@ object SmartStockApi {
       t ++ h ++ d ++ f
     }
 
+    /**
+     * Writes a UTF-8 JSON response and closes its output stream.
+     * @param ex HTTP exchange receiving the response
+     * @param status HTTP response status
+     * @param body JSON response payload
+     */
     def send(ex: HttpExchange, status: Int, body: ujson.Value): Unit = {
       val bytes = ujson.write(body).getBytes(StandardCharsets.UTF_8)
       ex.getResponseHeaders.set("Content-Type", "application/json; charset=utf-8")

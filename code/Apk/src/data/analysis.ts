@@ -69,6 +69,12 @@ export type AnalysisReport = {
   products: ProductAnalysis[];
   sensors: SensorDay[];
 };
+/**
+ * Validates the analysis response before charts and suggestions consume it.
+ * @param value - Untrusted JSON response from the analysis endpoint.
+ * @returns The report with missing measurements represented by null.
+ * @throws If the report or a required series or suggestion field is invalid.
+ */
 export function parseAnalysis(value: unknown): AnalysisReport {
   if (!value || typeof value !== 'object') throw Error('Analyse API invalide');
   const r = value as AnalysisReport;

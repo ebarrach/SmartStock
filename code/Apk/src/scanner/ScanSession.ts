@@ -39,6 +39,12 @@ export interface ScanStorage {
   setItem(key: string, value: string): Promise<void>;
 }
 class ScanFailure extends Error {
+  /**
+   * Captures a scan failure together with its retry semantics.
+   * @param code - Machine-readable reason used to select the recovery action.
+   * @param message - Message to display to the operator.
+   * @param definitive - Whether the request is known to have been rejected.
+   */
   constructor(
     readonly code: string,
     message: string,
@@ -49,6 +55,11 @@ class ScanFailure extends Error {
 }
 const key = 'native-scanner-pending-v1';
 let persistence: Promise<unknown> = Promise.resolve();
+/**
+ * Runs local scan-storage operations in order across scanner instances.
+ * @param work - Storage operation to run when earlier operations settle.
+ * @returns The result of that operation, including any rejection.
+ */
 function serialize<T>(work: () => Promise<T>): Promise<T> {
   const result = persistence.catch(() => {}).then(work);
   persistence = result;
@@ -62,6 +73,15 @@ export class ScanSession {
   locked = false;
   private busy = false;
   private storedId?: string;
+  /**
+   * Creates a scanner session with injected storage, transport and UI callbacks.
+   * @param storage - Local store for the pending operation.
+   * @param uuid - Generator for operation, event and command identifiers.
+   * @param change - Callback that renders each state update.
+   * @param confirmed - Callback that refreshes data after a confirmed write.
+   * @param transport - HTTP client used to contact the selected API.
+   * @param read - Feedback callback triggered when a code is decoded.
+   */
   constructor(
     private storage: ScanStorage,
     private uuid: () => string,
@@ -70,10 +90,17 @@ export class ScanSession {
     private transport: typeof fetch = globalThis.fetch.bind(globalThis),
     private read: () => void = () => {},
   ) {}
+  /**
+   * Applies a partial scanner state update and notifies the view.
+   * @param patch - Fields to replace in the current state.
+   */
   private emit(patch: Partial<ScanState>) {
     this.state = { ...this.state, ...patch };
     this.change(this.state);
   }
+  /**
+   * Persists the pending operation and rejects writes from superseded sessions.
+   */
   private async save() {
     const value = JSON.stringify(this.state.pending ?? null);
     const operationId = this.state.pending?.operationId;
@@ -99,6 +126,9 @@ export class ScanSession {
       this.storedId = operationId;
     });
   }
+  /**
+   * Clears local pending state if this session still owns the stored operation.
+   */
   private async clearPending() {
     const operationId = this.state.pending?.operationId;
     await serialize(async () => {
@@ -109,6 +139,10 @@ export class ScanSession {
         await this.storage.setItem(key, 'null');
     });
   }
+  /**
+   * Restores and locks a pending operation so it can be retried explicitly.
+   * @throws If the stored operation cannot be decoded safely.
+   */
   async restore() {
     const value = JSON.parse(
       (await serialize(() => this.storage.getItem(key))) ?? 'null',
@@ -134,6 +168,11 @@ export class ScanSession {
       });
     }
   }
+  /**
+   * Locks frame handling after one capture, decodes the code and persists its identity before submitting.
+   * @param values - DataMatrix payloads reported for the current camera frame.
+   * @param baseUrl - API address to bind to this operation and its retries.
+   */
   async detect(values: string[], baseUrl: string) {
     if (this.locked || this.busy) return;
     this.locked = true;
@@ -176,6 +215,14 @@ export class ScanSession {
       });
     }
   }
+  /**
+   * Sends a JSON request to the API bound to the pending operation, with an eight-second timeout.
+   * @param path - Endpoint path relative to the versioned API.
+   * @param body - Optional POST payload. Omitting it sends a GET.
+   * @param id - Optional idempotency key for a command.
+   * @returns The decoded JSON response.
+   * @throws If the transport fails or the API rejects the request.
+   */
   private async request(
     path: string,
     body?: unknown,
@@ -209,6 +256,10 @@ export class ScanSession {
       clearTimeout(timer);
     }
   }
+  /**
+   * Displays the confirmed movement, discards the pending record and refreshes the inventory.
+   * @param movement - Persisted stock movement confirmed by the API.
+   */
   private async finish(movement: Movement) {
     this.emit({
       phase: 'confirmed',
@@ -224,6 +275,10 @@ export class ScanSession {
     await this.clearPending();
     await this.confirmed();
   }
+  /**
+   * Submits or retries a scan and checks the API for a confirmed stock movement.
+   * @param direction - Optional explicit entry or exit selected after a presence conflict.
+   */
   async submit(direction?: 'entry' | 'exit') {
     if (this.busy || !this.state.pending) return;
     if (
@@ -413,6 +468,10 @@ export class ScanSession {
       this.busy = false;
     }
   }
+  /**
+   * Registers a missing product and empty batch with stable command IDs.
+   * @param name - Operator-confirmed name required when no product exists.
+   */
   async register(name?: string) {
     if (this.busy || !this.state.pending) return;
     this.busy = true;
@@ -551,6 +610,9 @@ export class ScanSession {
       this.busy = false;
     }
   }
+  /**
+   * Rearms the camera after clearing the pending operation when its outcome is known.
+   */
   async reset() {
     if (this.busy || this.state.uncertain) return;
     await this.clearPending();
