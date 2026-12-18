@@ -36,7 +36,8 @@ import {
   saveConnection,
 } from './data/connection';
 const c = theme.colors;
-const privacyPolicyUrl = 'https://ebarrach.github.io/SmartStock/privacy-policy/';
+const privacyPolicyUrl =
+  'https://ebarrach.github.io/SmartStock/privacy-policy/';
 export default function SmartStockApp({
   repository = demoRepository,
 }: {
