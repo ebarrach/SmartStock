@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Image,
+  Linking,
   Modal,
   KeyboardAvoidingView,
   Platform,
@@ -35,6 +36,8 @@ import {
   saveConnection,
 } from './data/connection';
 const c = theme.colors;
+const privacyPolicyUrl =
+  'https://ebarrach.github.io/SmartStock/privacy-policy/';
 export default function SmartStockApp({
   repository = demoRepository,
 }: {
@@ -343,6 +346,17 @@ export default function SmartStockApp({
                       secondary
                       label="Ouvrir la démonstration"
                       onPress={() => navigate('Démonstration')}
+                    />
+                    <Action
+                      secondary
+                      label="Politique de confidentialité"
+                      onPress={() => {
+                        Linking.openURL(privacyPolicyUrl).catch(() =>
+                          setConfigError(
+                            'Impossible d’ouvrir la politique de confidentialité.',
+                          ),
+                        );
+                      }}
                     />
                   </Card>
                 )}
