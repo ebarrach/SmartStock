@@ -18,6 +18,7 @@ HTTP_PORT = int(os.environ.get("SMARTSTOCK_QRBOT_PORT", "8083"))
 
 
 def main():
+    """Runs the Raspberry Pi scanner HTTP gateway and MQTT client."""
     if os.environ.get('SMARTSTOCK_QRBOT_TRANSPORT') == 'api-test':
         from qrbot_usb import main as usb_main
         usb_main()
@@ -33,6 +34,15 @@ def main():
     client.reconnect_delay_set(min_delay=1, max_delay=30)
 
     def on_connect(_client, _userdata, _flags, reason_code, _properties):
+        """Marks the scan gateway ready after a successful MQTT connection.
+
+        Args:
+            _client (Client): MQTT client supplied by Paho.
+            _userdata (object): Client context, unused here.
+            _flags (object): Connection flags supplied by Paho.
+            reason_code (ReasonCode): Broker connection result.
+            _properties (object): MQTT metadata, unused here.
+        """
         if reason_code.is_failure:
             print(f"[MQTT] Refuse : {reason_code}", flush=True)
             refused.set()
@@ -43,6 +53,15 @@ def main():
             print("[MQTT] QRbot bridge connecte a Mosquitto", flush=True)
 
     def on_disconnect(_client, _userdata, _flags, reason_code, _properties):
+        """Clears readiness after the MQTT connection closes.
+
+        Args:
+            _client (Client): MQTT client supplied by Paho.
+            _userdata (object): Client context, unused here.
+            _flags (object): Disconnection flags supplied by Paho.
+            reason_code (ReasonCode): Disconnection reason reported by Paho.
+            _properties (object): MQTT metadata, unused here.
+        """
         connected.clear()
         print(f"[MQTT] QRbot bridge deconnecte : {reason_code}", flush=True)
 
@@ -53,9 +72,21 @@ def main():
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, _fmt, *_args):
+            """Suppresses default request logging for incoming scan payloads.
+
+            Args:
+                _fmt (str): HTTP server format string, unused here.
+                *_args: HTTP server log values.
+            """
             return
 
         def respond(self, status, text):
+            """Writes a UTF-8 text response to the scan HTTP client.
+
+            Args:
+                status (int): HTTP response code.
+                text (str): Status message for the client.
+            """
             body = (text + "\n").encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "text/plain; charset=utf-8")
@@ -64,12 +95,14 @@ def main():
             self.wfile.write(body)
 
         def do_GET(self):
+            """Answers supported health requests for the scanner gateway."""
             if self.path == "/health":
                 self.respond(200, "SmartStock QRbot receiver actif" if connected.is_set() else "MQTT indisponible")
             else:
                 self.respond(404, "Introuvable")
 
         def do_POST(self):
+            """Parses incoming scanner data and publishes a validated event through MQTT."""
             if self.path != "/scan/" + access_token:
                 self.respond(404, "Introuvable")
                 return

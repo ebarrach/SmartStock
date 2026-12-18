@@ -44,6 +44,11 @@ class ScanOnlyTestSpec extends ScalaTestWithActorTestKit with AnyWordSpecLike {
       )
     )
   )
+
+  /** Generates an operation identifier for a scan-only fixture.
+    * @return
+    *   A random UUID string.
+    */
   def id: String = UUID.randomUUID().toString
   val scan = ScanOnlyTest(
     product.dataMatrix,
@@ -53,6 +58,17 @@ class ScanOnlyTestSpec extends ScalaTestWithActorTestKit with AnyWordSpecLike {
     "auto",
     ScanOnlySettings(true, true)
   )
+
+  /** Executes a scan-only inventory command at the fixed test clock.
+    * @param s
+    *   Initial inventory state.
+    * @param op
+    *   Scan command to apply.
+    * @param key
+    *   Command identity used for the receipt.
+    * @return
+    *   Inventory update or refusal from the test mode.
+    */
   def run(s: Inventory, op: ScanOnlyTest = scan, key: String = UUID.randomUUID().toString) =
     InventoryRules.execute(s, op, key, clock)
 
@@ -74,7 +90,12 @@ class ScanOnlyTestSpec extends ScalaTestWithActorTestKit with AnyWordSpecLike {
           scan.copy(settings = ScanOnlySettings())
         ).left.toOption.get.code == "scan_only_disabled"
       )
-      assert(run(initial, scan.copy(settings = ScanOnlySettings(true, false))).isLeft)
+      assert(
+        run(
+          initial,
+          scan.copy(settings = ScanOnlySettings(true, false))
+        ).left.toOption.get.code == "scale_absence_unconfirmed"
+      )
       val rawZero = Reading("weight.raw", 0, "scale", clock.instant().toString)
       assert(
         run(initial.copy(readings = Vector(rawZero))).left.toOption.get.code == "scale_connected"
@@ -124,7 +145,17 @@ class ScanOnlyTestSpec extends ScalaTestWithActorTestKit with AnyWordSpecLike {
       val disk = new FileInventoryStore(file); disk.save(initial)
       var fail = true
       val store = new InventoryStore {
+
+        /** Loads the scanner test inventory from its temporary file.
+          * @return
+          *   Latest persisted fixture state.
+          */
         def load(): Inventory = disk.load()
+
+        /** Persists scanner test inventory or injects the configured write failure.
+          * @param s
+          *   Snapshot the inventory actor attempted to write.
+          */
         def save(s: Inventory): Unit = {
           if (fail) throw new java.io.IOException("injected"); disk.save(s)
         }
@@ -135,6 +166,13 @@ class ScanOnlyTestSpec extends ScalaTestWithActorTestKit with AnyWordSpecLike {
       server.start()
       val client = HttpClient.newHttpClient()
       val key = id
+
+      /** Submits the prepared DataMatrix scan with a chosen command identity.
+        * @param command
+        *   Command identifier placed in the request header.
+        * @return
+        *   HTTP response for the scan.
+        */
       def post(command: String): HttpResponse[String] = client.send(
         HttpRequest
           .newBuilder(URI.create(s"http://127.0.0.1:${server.port}/api/v1/scan-only-test"))

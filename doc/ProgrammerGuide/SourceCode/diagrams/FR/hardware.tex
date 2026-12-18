@@ -1,0 +1,16 @@
+% Interfaces candidates. Ajouter les broches après la recette électrique.
+\begin{tikzpicture}[ssBlock/.style={draw=black!75, rounded corners=2pt, fill=black!4, align=center, minimum width=2.75cm, minimum height=.83cm, font=\small}, ssEdge/.style={-{Stealth[length=2mm]}, semithick}, ssLink/.style={font=\footnotesize, fill=white, inner sep=1.6pt}]
+\node[ssBlock] (reader) at (-5.7,0) {Lecteur\\DataMatrix};
+\node[ssBlock] (weight) at (-1.9,0) {Module\\de pesée};
+\node[ssBlock] (env) at (1.9,0) {Température,\\humidité, IR};
+\node[ssBlock] (door) at (5.7,0) {Arduino /\\contact de porte};
+\node[ssBlock] (gateway) at (0,-1.9) {Entrée passerelle\\Pi 3B cible};
+\node[ssBlock] (service) at (0,-3.8) {Service Scala\\et calcul thermique};
+\node[ssBlock] (fan) at (5.35,-3.8) {Ventilation\\actionneur};
+\draw[ssEdge, dashed] (reader) -- (gateway);
+\draw[ssEdge, dashed] (weight) -- (gateway);
+\draw[ssEdge, dashed] (env) -- (gateway);
+\draw[ssEdge, dashed] (door) -- (gateway);
+\draw[ssEdge] (gateway) -- node[ssLink, midway] {HTTP} (service);
+\draw[ssEdge, dashed] (service) -- (fan);
+\end{tikzpicture}

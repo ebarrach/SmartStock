@@ -1,0 +1,10 @@
+flowchart TD
+    accTitle: Déploiement cible et accès au service
+    accDescr: Le JAR est construit sur le poste puis prévu pour le Raspberry Pi 3 Model B. L’unité fournie écoute en loopback. Les liaisons pointillées restent à recetter.
+    dev["Poste de développement"]
+    pi["Raspberry Pi 3B JAR / systemd"]
+    secure["Terminaison HTTPS locale envisagée"]
+    client["Téléphone Wi-Fi local"]
+    dev -.->|"JAR"| pi
+    secure -.->|"loopback"| pi
+    client -.->|"HTTPS"| secure

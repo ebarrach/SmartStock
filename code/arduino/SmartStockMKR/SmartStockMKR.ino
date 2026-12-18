@@ -46,6 +46,9 @@ unsigned long operationDebut = 0;
 const unsigned long OPERATION_TTL = 90000;
 
 // Explicit operator arming BEFORE movement. Never infer an operation from the last scan.
+/**
+ * Reads serial capture commands and expires stale correlation identifiers.
+ */
 void lireOperation() {
   if (operationId[0] && millis() - operationDebut >= OPERATION_TTL) {
     operationId[0] = 0;
@@ -94,6 +97,10 @@ int reedBrut = HIGH;
 int reedStable = HIGH;
 unsigned long reedChangement = 0;
 
+/**
+ * Publishes a hardware event to the configured MQTT topic when connected.
+ * @param payload Null-terminated event JSON.
+ */
 void publier(const char* payload) {
   if (mqtt.connected() && mqtt.publish(MQTT_TOPIC, payload)) {
     Serial.print("[MQTT] ");
@@ -104,6 +111,9 @@ void publier(const char* payload) {
   }
 }
 
+/**
+ * Publishes the current stable door state to the agent.
+ */
 void envoyerPorte() {
   const char* etat = reedStable == REED_OUVERT ? "open" : "closed";
   char json[140];
@@ -111,6 +121,9 @@ void envoyerPorte() {
   publier(json);
 }
 
+/**
+ * Debounces changes from the door's reed switch before publishing them.
+ */
 void lirePorte() {
   int lecture = digitalRead(REED_PIN);
   unsigned long now = millis();
@@ -124,6 +137,12 @@ void lirePorte() {
   }
 }
 
+/**
+ * Publishes a raw scale movement with correlation metadata when available.
+ * @param direction Entry or exit inferred by the scale producer.
+ * @param valeur Current raw HX711 reading.
+ * @param difference Signed raw change relative to the preceding baseline.
+ */
 void envoyerPoids(const char* direction, long valeur, long difference) {
   char json[384];
   snprintf(json, sizeof(json),
@@ -134,6 +153,9 @@ void envoyerPoids(const char* direction, long valeur, long difference) {
   captureId[0] = 0;
 }
 
+/**
+ * Samples the HX711 and reports readings or movements when applicable.
+ */
 void lirePoids() {
   if (!balance.wait_ready_timeout(1000)) {
     Serial.println("[HX711] Indisponible");
@@ -198,6 +220,9 @@ void lirePoids() {
   }
 }
 
+/**
+ * Maintains connection to Wi-Fi and the configured MQTT broker.
+ */
 void connecter() {
   unsigned long now = millis();
   if (WiFi.status() != WL_CONNECTED) {
@@ -224,6 +249,9 @@ void connecter() {
   if (mqtt.connected()) mqtt.loop();
 }
 
+/**
+ * Initializes the serial device, scale, door sensor and MQTT publisher.
+ */
 void setup() {
   Serial.begin(115200);
   delay(2000);
@@ -236,6 +264,9 @@ void setup() {
   Serial.println("SMARTSTOCK - POIDS + REED + MQTT");
 }
 
+/**
+ * Maintains the connection and polls capture commands and both sensors.
+ */
 void loop() {
   connecter();
   lireOperation();

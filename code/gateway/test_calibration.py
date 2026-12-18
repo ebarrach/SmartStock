@@ -9,6 +9,7 @@ from calibration import calibrate
 
 class CalibrationTests(unittest.TestCase):
     def test_cli_binds_device_and_preserves_existing_profile(self):
+        """Checks that calibration stores a device identity and preserves an existing profile."""
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
             measurements = folder / 'measurements.csv'
@@ -28,12 +29,14 @@ class CalibrationTests(unittest.TestCase):
             self.assertEqual(output.read_bytes(), original)
 
     def test_synthetic_linear_scale(self):
+        """Checks derived tare and slope against synthetic linear calibration data."""
         model = calibrate([(100, 0), (200, 10), (300, 20)])
         self.assertAlmostEqual(model['gramsPerRaw'], 0.1)
         self.assertAlmostEqual(model['offsetGrams'], -10)
         self.assertAlmostEqual(model['residualRmsGrams'], 0)
 
     def test_missing_tare_or_degenerate_readings(self):
+        """Checks rejection of calibration without a valid tare or spread."""
         for measurements in [[(100, 10), (200, 20)], [(100, 0), (100, 20)], [(100, 0), (float('nan'), 10)]]:
             with self.assertRaises(ValueError):
                 calibrate(measurements)

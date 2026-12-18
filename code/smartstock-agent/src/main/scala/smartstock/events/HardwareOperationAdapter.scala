@@ -8,6 +8,15 @@ import java.util.UUID
 
 /** Explicit ARM identities only. Never pairs the latest scan with an unlabelled weight. */
 object HardwareOperationAdapter {
+
+  /** Builds a correlated weight event when the hardware message and calibration support it.
+    * @param payload
+    *   Legacy hardware weight message.
+    * @param state
+    *   Inventory supplying mode and calibration data.
+    * @return
+    *   Validated event JSON, no event for diagnostic-only input, or a rejection.
+    */
   def envelope(payload: String, state: Inventory): Either[String, Option[String]] = {
     if (state.serverSettings.exists(_.withoutSensors)) return Right(None)
     scala.util

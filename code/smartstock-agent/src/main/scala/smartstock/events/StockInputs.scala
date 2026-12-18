@@ -23,10 +23,33 @@ final class StockInputs(
   private implicit val timeout: Timeout = Timeout(5.seconds)
   private var tail: Future[Unit] = Future.successful(())
   private val correlator = new Correlator(windowMillis, toleranceGrams)
+
+  /** Submits a stock command to the canonical writer.
+    * @param op
+    *   Command to persist.
+    * @param id
+    *   Stable command identifier.
+    * @return
+    *   A future containing the updated inventory or its rejection.
+    */
   private def execute(op: InventoryOperation, id: String): Future[Either[DomainError, Inventory]] =
     inventory.ask[Either[DomainError, Inventory]](InventoryActor.Execute(op, id, _))
+
+  /** Derives the deterministic identifier used by the stock command.
+    * @param operationId
+    *   Shared scan and weight correlation identifier.
+    * @return
+    *   Command UUID for this operation.
+    */
   private def businessId(operationId: String): String =
     UUID.nameUUIDFromBytes((operationId + ":confirmed").getBytes(UTF_8)).toString
+
+  /** Derives the identifier used to find the confirmed stock movement.
+    * @param operationId
+    *   Operation identifier returned to the scanner.
+    * @return
+    *   The corresponding movement command UUID.
+    */
   def confirmationId(operationId: String): String = businessId(operationId)
 
   /** A producer must provide a real raw delta and the SAME operation/source/batch as the scan. */
@@ -55,6 +78,13 @@ final class StockInputs(
             )
       }
     }
+
+  /** Converts a durable sensor record into the correlator input type.
+    * @param input
+    *   Persisted sensor record to interpret.
+    * @return
+    *   The corresponding scan or weight observation.
+    */
   private def observation(input: SensorRecord): SensorInput = input.kind match {
     case "datamatrix.detected" =>
       ScanInput(
@@ -79,6 +109,13 @@ final class StockInputs(
         }
       )
   }
+
+  /** Persists one sensor input and attempts to complete its operation.
+    * @param input
+    *   Scan or weight observation submitted for correlation.
+    * @return
+    *   A future reporting rejection, pending data or a confirmed stock write.
+    */
   def submit(input: SensorRecord): Future[Either[DomainError, Boolean]] = synchronized {
     val result = tail.recover { case _: Exception => () }.flatMap { _ =>
       inventory.ask[Inventory](InventoryActor.Get.apply).flatMap { initial =>

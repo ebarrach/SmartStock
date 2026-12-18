@@ -1,0 +1,627 @@
+% SmartStock academic report -- editable LaTeX source.
+% Compile this file twice with pdfLaTeX, or use latexmk -pdf.
+\documentclass[a4paper,12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[left=15mm,right=10mm,top=19mm,bottom=15mm,footskip=11mm]{geometry}
+\usepackage{graphicx}
+\usepackage{array,tabularx,booktabs}
+\usepackage{enumitem}
+\usepackage{fancyvrb}
+\usepackage{tikz}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5bp}
+\setlength{\tabcolsep}{6bp}
+\renewcommand{\arraystretch}{1.12}
+\setlist[itemize,enumerate]{leftmargin=30bp,topsep=2bp,itemsep=3bp,parsep=0pt}
+\titleformat{\section}{\normalfont\Large\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries}{\thesubsubsection}{0.7em}{}
+\titlespacing*{\section}{0pt}{11bp}{7bp}
+\titlespacing*{\subsection}{0pt}{10bp}{6bp}
+\titlespacing*{\subsubsection}{0pt}{8bp}{5bp}
+\setcounter{tocdepth}{3}
+\setcounter{secnumdepth}{3}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\newcommand{\reportcaption}[1]{\par\vspace{3bp}{\centering\small #1\par}\vspace{4bp}}
+\newcommand{\term}[2]{\textbf{#1}\enspace #2\par}
+\newcommand{\reporttitle}[1]{%
+\begin{titlepage}
+\thispagestyle{plain}
+\begin{center}
+\vspace*{32bp}
+{\fontsize{20.7bp}{25bp}\selectfont SmartStock -- #1\par}
+\vspace{23bp}
+{\fontsize{20.7bp}{25bp}\selectfont Project for the course\\
+INFOM453 -- Ambient and Mobile Computing Project\par}
+\vspace{38bp}
+{\fontsize{14.35bp}{18bp}\selectfont Samuel AMANI KINYONGOLO, Esteban BARRACHO\\
+Ayoub EL MANSOURI, Jonathan KONDOLI NKEBI\\
+Pablo ROJAS LOPEZ, Ana TELLERIA RODRIGUEZ\\
+Faculty of Computer Science, Université de Namur\par}
+\vspace{13bp}
+{\fontsize{14.35bp}{18bp}\selectfont Academic year 2026--2027\par}
+\vspace{178bp}
+\includegraphics[width=157.3bp]{Guide/user/pictures/final/unamur-logo.png}
+\end{center}
+\end{titlepage}
+\setcounter{page}{2}
+}
+\begin{document}
+
+
+\reporttitle{User Guide}
+
+{\setlength{\parskip}{0pt}\tableofcontents}
+
+\clearpage
+
+% Original page 3
+
+\section{Preamble}
+
+SmartStock is a university prototype of a connected cabinet for tracking supplies and medicines, developed at the \textbf{Université de Namur} for the course \textbf{INFOM453 -- Ambient and Mobile Computing Project (2026--2027)}. This guide is for users testing the cabinet, managing inventory and viewing live sensor data.
+
+
+\hspace*{15bp}The documented release is the integrated Scala/Akka backend and responsive web application on the branch \nolinkurl{feature/version-final}, as reported by the project team on 18 December 2026. The exact final Git commit must be confirmed before submission. This edition replaces references to the earlier React Native client with the current web workflow.
+
+
+\hspace*{15bp}The software receives temperature and humidity readings from a Raspberry Pi / Phidget setup and weight and door events from an Arduino MKR WiFi 1010. The backend links physical movements to DataMatrix scans, while the browser presents inventory, alerts and history.
+
+
+\hspace*{15bp}Automated web and integrated software tests were performed on the available archived package. These tests use simulated MQTT events and do not establish full physical acceptance of the final cabinet. Section 5 records the evidence and remaining checks.
+
+
+\begin{center}
+\begin{tikzpicture}[x=1bp,y=1bp]
+
+\draw[line width=.65bp] (0.00,0.00) rectangle (190.00,-43.00);
+
+\node[align=center,font=\small\bfseries] at (95.00,-13.00) {Arduino MKR WiFi 1010};
+
+\node[align=center,font=\footnotesize,text width=180.00bp] at (95.00,-30.00) {HX711 and Reed switch};
+
+\draw[line width=.65bp] (244.41,0.00) rectangle (434.41,-43.00);
+
+\node[align=center,font=\small\bfseries] at (339.41,-13.00) {Pi + Phidget / Python};
+
+\node[align=center,font=\footnotesize,text width=180.00bp] at (339.41,-30.00) {Temperature and humidity};
+
+\draw[line width=.65bp] (77.21,-64.00) rectangle (357.21,-107.00);
+
+\node[align=center,font=\small\bfseries] at (217.21,-77.00) {Mosquitto on Raspberry Pi};
+
+\node[align=center,font=\footnotesize,text width=270.00bp] at (217.21,-94.00) {MQTT broker, port 1883};
+
+\draw[->,line width=.7bp] (95.00,-43.00) -- (162.21,-64.00);
+
+\draw[->,line width=.7bp] (339.41,-43.00) -- (272.21,-64.00);
+
+\draw[line width=.65bp] (77.21,-128.00) rectangle (357.21,-171.00);
+
+\node[align=center,font=\small\bfseries] at (217.21,-141.00) {Scala / Akka on PC};
+
+\node[align=center,font=\footnotesize,text width=270.00bp] at (217.21,-158.00) {SmartStockManager and specialized Actors};
+
+\draw[->,line width=.7bp] (217.21,-107.00) -- (217.21,-128.00);
+
+\draw[line width=.65bp] (77.21,-192.00) rectangle (357.21,-235.00);
+
+\node[align=center,font=\small\bfseries] at (217.21,-205.00) {Node.js web server};
+
+\node[align=center,font=\footnotesize,text width=270.00bp] at (217.21,-222.00) {Proxy to local API, port 18119};
+
+\draw[->,line width=.7bp] (212.21,-171.00) -- (212.21,-192.00);
+
+\draw[->,line width=.7bp] (222.21,-192.00) -- (222.21,-171.00);
+
+\draw[line width=.65bp] (77.21,-256.00) rectangle (357.21,-299.00);
+
+\node[align=center,font=\small\bfseries] at (217.21,-269.00) {PC or phone browser};
+
+\node[align=center,font=\footnotesize,text width=270.00bp] at (217.21,-286.00) {Web interface, port 5173};
+
+\draw[->,line width=.7bp] (212.21,-235.00) -- (212.21,-256.00);
+
+\draw[->,line width=.7bp] (222.21,-256.00) -- (222.21,-235.00);
+
+\end{tikzpicture}
+\end{center}
+
+\reportcaption{Figure 1: Architecture of the integrated SmartStock prototype.}
+
+\clearpage
+
+% Original page 4
+
+\subsection{Chapters}
+
+This guide organizes user tasks into clear sections covering the system scope, installation and initial connection, everyday inventory workflows, error recovery, FAQs, glossary, bibliography, index and acceptance status:
+
+
+\begin{itemize}
+
+\item \textbf{System overview and scope (Sections 1.2--1.4):} daily supply tracking context, core capabilities, prototype boundaries, target audience, licensing and legal notices.
+
+\item \textbf{Installation and environment setup (Section 1.5):} Raspberry Pi and Arduino prerequisites, Windows host, network configuration and browser access.
+
+\item \textbf{Daily operations and troubleshooting (Sections 1.6--1.9):} feature walkthrough, first connection, stock additions and withdrawals, tutorial and frequently asked questions.
+
+\item \textbf{Reference material (Sections 2--5):} glossary, bibliography, index and validation observations.
+
+\end{itemize}
+
+\subsection{Introduction}
+
+During a typical day in a clinical practice, laboratory or care unit, staff members open a shared cabinet to retrieve supplies, check remaining quantities or verify expiration dates. Manual paper sheets and visual stock checks can lead to missed withdrawals and overlooked batches approaching expiration.
+
+
+\hspace*{15bp}SmartStock combines sensor measurements and identified stock movements so testers can inspect the latest quantities, expiration dates, environmental conditions and movements from a single interface.
+
+
+\subsection{What is this software?}
+
+The cabinet uses four sensor functions: temperature, humidity, weight and door status. A Phidget connected to the Raspberry Pi provides temperature and humidity. The Arduino MKR WiFi 1010 reads the HX711 load cell and Reed switch. Both send events via the Mosquitto MQTT broker on the Pi to Scala/Akka running on the PC. A Node.js web server connects the browser to the local REST API.
+
+
+The current release uses live backend data over a trusted local network. Missing readings or unavailable services must not be interpreted as valid measurements. Test data can be used in an isolated software validation environment, but the live interface is not an offline clinical inventory.
+
+
+\subsubsection{Objectives}
+
+SmartStock helps users check quantities by batch, track expiration dates, identify medicines using GS1 DataMatrix codes and monitor cabinet conditions without counting every package by hand. It also provides a recorded history of confirmed movements during the running backend session.
+
+
+\clearpage
+
+% Original page 5
+
+\subsubsection{Key features}
+
+The interface provides dedicated views for monitoring the cabinet:
+
+
+\begin{itemize}
+
+\item \textbf{Dashboard:} displays temperature (\textit{Température}), humidity (\textit{Humidité}), weight (\textit{Poids}), door state (\textit{Porte}), the current inventory summary and estimated requirements.
+
+\item \textbf{Inventory (\textit{Inventaire}):} lists medicines by batch, with name or GTIN, lot, quantity, expiration and stock status. Search by name, GTIN or lot.
+
+\item \textbf{Scan DataMatrix:} reads a physical package code from a camera or image, or accepts manual input. Confirm the name, GTIN, serial number, lot and expiration before sending the scan.
+
+\item \textbf{Movement history (\textit{Historique}):} lists stock entries and withdrawals confirmed by Scala, with quantity, lot and timestamp.
+
+\item \textbf{Alerts and expiration (\textit{Alertes}, \textit{Expirations}):} reports backend sensor anomalies and lots within a selected expiration horizon. The door alert is triggered after 60 seconds of observed opening.
+
+\item \textbf{Infrastructure:} presents the web/API connection state and scanner context.
+
+\end{itemize}
+
+An addition or withdrawal requires both identification of the package and a corresponding weight movement. The updated workflow is intended to accept either order within 90 seconds; confirm the actual inventory change after each operation.
+
+
+\subsubsection{Scope and limitations}
+
+\term{Not a large-scale inventory system}{SmartStock is a prototype for a single connected cabinet; capacity and performance limits have not been established in a production environment.}
+
+\term{Not a complete artificial intelligence platform}{Estimated needs use appointments and units per appointment compared with available stock, rather than a trained forecasting model.}
+
+\term{Not a database system}{The inspected Scala implementation keeps inventory, movements and serial keys in memory. Restarting Scala resets them. The web medicine-name catalogue is stored locally.}
+
+\term{Not a certified clinical system}{Readings, alerts and quantities are informational prototype outputs and require manual verification. The system is not a substitute for professional judgement or medication-specific storage requirements.}
+
+\clearpage
+
+% Original page 6
+
+\subsubsection{Target audience}
+
+The prototype serves end users, healthcare/laboratory testers and course evaluators who need to review quantities, expiration dates, environmental readings and confirmed movements. Technical maintainers or demonstration coordinators start the hardware services and host application.
+
+
+\term{Knowledge, skills, age, languages, etc.}{Users need basic familiarity with a mobile phone or browser, not programming knowledge. The guide is written in English; the current web interface uses French labels including \textit{Inventaire}, \textit{Scan DataMatrix}, \textit{Alertes}, \textit{Expirations}, \textit{Historique} and \textit{Infrastructure}.}
+
+\subsubsection{Licence of use}
+
+The original guide refers to the repository's CC BY-ND 4.0 notice. The authors should verify the actual licence files, scope and permissions for the final release before distribution.
+
+
+\term{Attribution}{Credit the six SmartStock authors at Université de Namur (INFOM453, 2026--2027). Verify any third-party media and software notices before publication.}
+
+\term{Modifications and distribution}{Respect the applicable licence conditions for the guide, code and included libraries. Do not assume that the document's licence automatically covers every software dependency.}
+
+\term{Commercial use}{The licence and any additional rights applicable to the final project must be confirmed with the team before commercial exploitation.}
+
+\term{No additional warranties}{The prototype and guide are provided as academic coursework deliverables, without certification or guarantees of clinical suitability.}
+
+\subsection{Legal notices}
+
+The following notices describe the limitations of prototype use and should be confirmed by the team before external distribution.
+
+
+\term{Privacy and data processing}{The prototype records product identifiers, batch quantities, sensor information and movements. It is not designed to collect patient records. The browser does not require an individual user login.}
+
+\term{Non-reuse of data}{The screenshots and test movements are examples from development and should not be used as real clinical records.}
+
+\term{Access and security}{The LAN web interface has no individual authentication. Use only a private network of trust, keep credentials confidential and do not expose port 5173 to the Internet.}
+
+\clearpage
+
+% Original page 7
+
+\term{Disclaimers}{Testers must verify physical items, expiration dates and alerts manually. No clinical certification or commercial product compliance assessment is claimed.}
+
+\subsection{How to install it?}
+
+The current integrated release is launched on a Windows computer. Users access the application from the host or a phone browser rather than installing an Android APK.
+
+
+\subsubsection{Where is the installation package?}
+
+Obtain the complete SmartStock package from the project team or the repository branch \nolinkurl{feature/version-final}. Extract all files before starting the application. Verify the final revision with the team.
+
+
+\subsubsection{Requirements}
+
+\term{Windows host}{Java (JDK 21 recommended), Node.js 20+ and the project directory containing the launcher and compiled runtime. Install sbt only if Scala source changes must be recompiled.}
+
+\term{Raspberry Pi}{Power on the Pi, connect it to the same private local network and start Mosquitto on port 1883. Install or activate the configured Python environment containing Phidget22 and paho-mqtt to run the sensor script.}
+
+\term{Arduino}{Arduino MKR WiFi 1010, HX711 load cell and Reed switch; use the WiFiNINA, PubSubClient and HX711 libraries for the firmware. Configure the local Wi-Fi and broker IP before uploading. Do not publish passwords.}
+
+\subsubsection{Supported operating systems}
+
+The launcher is intended for Windows PowerShell. A modern browser on the PC, iPhone or Android phone can access the web application. Direct camera use on mobile requires a suitable secure context, typically trusted HTTPS.
+
+
+\subsubsection{Servers}
+
+Mosquitto runs on the Raspberry Pi (port 1883). Scala/Akka exposes a local REST API on the Windows host (127.0.0.1:18119). The Node.js web server proxies the API and serves the interface on port 5173.
+
+
+\subsubsection{Software components}
+
+SmartStockManager routes commands to specialized Actors. WeightActor verifies movement events, DoorActor monitors door state and alerts, StockWorkflowActor associates scans with movements and BatchActor maintains inventory and movement history.
+
+
+\clearpage
+
+% Original page 8
+
+\term{Libraries and versions}{The inspected archive uses Scala 2.13.16 and Akka 2.6.20. Node.js serves the web assets, including the bundled html5-qrcode library. The Arduino and Phidget reader publish events to the MQTT topic \texttt{smartstock/events}.}
+
+\term{Package management}{The normal launcher uses the prebuilt Scala JAR and local dependencies. After changing Scala sources, use the Recompiler option to generate and replace the runtime JAR.}
+
+\subsubsection{Minimum system requirements}
+
+A Windows PC with the installed runtime tools, a powered Raspberry Pi and Arduino, functioning sensors, and a working private network are required. The exact Raspberry Pi model and storage requirements of the final package should be confirmed by the team.
+
+
+\subsubsection{Permissions and access rights}
+
+The web client does not require individual login. MQTT uses configured credentials. Direct camera access requires permission from the browser and a secure context; image upload or manual scan entry can be used in HTTP mode.
+
+
+\subsubsection{What software should I use to launch the installation?}
+
+Use PowerShell in the extracted SmartStock directory on the PC. Start the Phidget reader once on the Raspberry Pi and ensure the Arduino is connected before launching the host services.
+
+
+\subsubsection{Where to put the files?}
+
+Extract the project to a directory of your choice. Keep the structure unchanged, including the following entries:
+
+
+\begin{Verbatim}[fontsize=\small,xleftmargin=18bp]
+lancer-smartstock.ps1
+scala/       web/       scripts/
+materiel/raspberry/     materiel/arduino/
+\end{Verbatim}
+
+\subsubsection{What changes should be made to the environment?}
+
+On the Raspberry Pi, retrieve its current network address and check that Mosquitto is running. Start the Phidget script from its folder or configured environment:
+
+
+\begin{Verbatim}[fontsize=\small,xleftmargin=18bp]
+hostname -I
+sudo systemctl status mosquitto
+python3 smartstock_phidget_mqtt.py
+\end{Verbatim}
+
+The Arduino's MQTT host must match the Pi's current IP. If the IP changes, update the firmware or reserve a stable address. The PC must be able to reach the Raspberry Pi. On the phone, use the PC address displayed by the launcher.
+
+
+\clearpage
+
+% Original page 9
+
+\subsection{How to use it?}
+
+Workflows below follow the French labels of the current SmartStock web interface.
+
+
+\subsubsection{By features}
+
+The dashboard displays the latest sensor readings, alerts and inventory summary. The inventory view lists the current quantities by lot, with search, expiration and status.
+
+
+\begin{center}
+\includegraphics[width=419.53bp]{Guide/user/pictures/final/image-9.png}
+\end{center}
+
+\reportcaption{Figure 2: Dashboard sensor readings (development capture).}
+
+\begin{center}
+\includegraphics[width=524.41bp]{Guide/user/pictures/final/inventory-crop.png}
+\end{center}
+
+\reportcaption{Figure 3: Inventory by lot with quantity and expiration (example data).}
+
+Figure 2 shows observed temperature, humidity and door status during development. The displayed weight is from a previous calibration issue, not a validated measurement. Figure 3 contains an example expired batch, not a real clinical record.
+
+
+The dashboard also provides a simple estimate of required units using the number of appointments and units per appointment. This supports planning but does not constitute a forecast. View \textit{Alertes} for sensor warnings and \textit{Historique} for completed movements.
+
+
+\clearpage
+
+% Original page 10
+
+\subsubsection{Start here}
+
+\term{How to get started with a few simple tips for a beginner}{First confirm the Arduino is connected, Mosquitto is running and the Raspberry Pi Phidget script is active. Open PowerShell in the extracted SmartStock folder.}
+
+To start the application on the PC:
+
+
+\begin{Verbatim}[fontsize=\small,xleftmargin=18bp]
+powershell -ExecutionPolicy Bypass -File .\lancer-smartstock.ps1
+\end{Verbatim}
+
+Enter the current Raspberry Pi address and the requested MQTT password. The launcher checks the services, then prints the local browser address when SmartStock is ready.
+
+
+To allow access from a phone, use the following command instead:
+
+
+\begin{Verbatim}[fontsize=\small,xleftmargin=18bp]
+powershell -ExecutionPolicy Bypass -File .\lancer-smartstock.ps1 -Lan
+\end{Verbatim}
+
+\begin{center}
+\begin{Verbatim}[fontsize=\small,frame=single,xleftmargin=18bp,xrightmargin=18bp]
+=== SMARTSTOCK PRET ===
+PC : http://localhost:5173
+Telephone : http://192.168.129.8:5173
+Ctrl+C pour arreter les deux serveurs.
+\end{Verbatim}
+\end{center}
+
+\reportcaption{Figure 4: Example startup output from the development session. The IP is an example; use the address displayed on your own host.}
+
+Open the indicated address in the phone browser. Connect the phone and PC to the same Wi-Fi and keep the terminal open. If the web page cannot be reached, check the firewall on the trusted private network.
+
+
+\term{After modifying Scala}{Stop the launcher first. Rebuild the runtime JAR by starting with:}
+
+\begin{Verbatim}[fontsize=\small,xleftmargin=18bp]
+powershell -ExecutionPolicy Bypass -File .\lancer-smartstock.ps1 -Lan -Recompiler
+\end{Verbatim}
+
+The Recompiler option requires sbt. Do not use the normal launch command after a Scala source change unless the runtime JAR has been rebuilt. Stop both host services using Ctrl+C.
+
+
+\clearpage
+
+% Original page 11
+
+\subsubsection{By use case}
+
+To record an addition or withdrawal, identify one box and perform one corresponding physical movement. Do not process several packages simultaneously.
+
+
+\begin{center}
+\begin{tikzpicture}[x=1bp,y=1bp]
+
+\draw[line width=.65bp] (0.00,0.00) rectangle (190.00,-42.00);
+
+\node[align=center,font=\small\bfseries] at (95.00,-13.00) {Scan DataMatrix};
+
+\node[align=center,font=\footnotesize,text width=180.00bp] at (95.00,-29.00) {GTIN, lot, serial, expiration};
+
+\draw[line width=.65bp] (244.41,0.00) rectangle (434.41,-42.00);
+
+\node[align=center,font=\small\bfseries] at (339.41,-13.00) {Weight movement};
+
+\node[align=center,font=\footnotesize,text width=180.00bp] at (339.41,-29.00) {Entry (+) or exit (-)};
+
+\draw[line width=.65bp] (86.21,-62.00) rectangle (348.21,-106.00);
+
+\node[align=center,font=\small\bfseries] at (217.21,-75.00) {StockWorkflowActor};
+
+\node[align=center,font=\footnotesize,text width=252.00bp] at (217.21,-93.00) {Pair events within 90 seconds};
+
+\draw[->,line width=.7bp] (95.00,-42.00) -- (163.21,-62.00);
+
+\draw[->,line width=.7bp] (339.41,-42.00) -- (271.21,-62.00);
+
+\draw[line width=.65bp] (86.21,-125.00) rectangle (348.21,-168.00);
+
+\node[align=center,font=\small\bfseries] at (217.21,-138.00) {BatchActor};
+
+\node[align=center,font=\footnotesize,text width=252.00bp] at (217.21,-155.00) {Validate and adjust quantity};
+
+\draw[->,line width=.7bp] (217.21,-106.00) -- (217.21,-125.00);
+
+\end{tikzpicture}
+\end{center}
+
+\reportcaption{Figure 5: Intended correlation of scan and weight change in the updated workflow.}
+
+\begin{enumerate}
+
+\item Open \textit{Scan DataMatrix}, choose the camera (in a secure context), \textit{Photo / image}, or manual input.
+
+\item Verify the medicine name, GTIN, serial, lot and expiration. Tick the checkbox and press \textit{Confirmer le scan}.
+
+\item Place or withdraw the corresponding package. The updated Actor is intended to accept scan-first or movement-first within 90 seconds.
+
+\item Check \textit{Inventaire} and \textit{Historique} for a confirmed quantity change of one unit. HTTP 202 acknowledges the scan only, not the completed stock transaction.
+
+\end{enumerate}
+
+\subsubsection{Five-minute tutorial}
+
+With an empty shelf and an isolated test batch, check the dashboard readings, scan a test package, add it, verify the quantity and history, then withdraw and scan it again. Finally, open the alerts and expiration views. Record any mismatch instead of submitting another scan blindly.
+
+
+\subsubsection{What to do in the event of errors?}
+
+Check the API status, hardware connections and current inventory before retrying. Record the observed error and consult the next page for common solutions.
+
+
+\clearpage
+
+% Original page 12
+
+\begin{center}
+\includegraphics[width=283.12bp]{Guide/user/pictures/final/image-20261218-113422.png}
+\end{center}
+
+\reportcaption{Figure 6: Historical duplicate-scan message during prototype development.}
+
+This earlier frontend condition prevented a serial number from being sent twice in one browser session. Its correction was discussed during development; the backend must still validate additions, withdrawals and accidental repeated scans.
+
+
+\subsection{Frequently Asked Questions (FAQ)}
+
+\term{Why does the phone not connect?}{Launch with -Lan, use the displayed host IP and port 5173, and ensure the two devices are connected to the same private network.}
+
+\term{Why does the camera or photo scan fail?}{Live camera generally requires trusted HTTPS on smartphones. With HTTP, use \textit{Photo / image} or manual entry. Take a sharp close-up of the DataMatrix without glare.}
+
+\subsection{Installation and configuration}
+
+\term{Why is the door unknown at startup?}{The updated Arduino reports its state periodically (intended interval: one second); verify that MQTT and the Arduino are connected. The frontend may take an additional polling cycle to show the change.}
+
+\term{Why is a Scala modification not visible?}{Stop the host and restart with -Recompiler. The standard launcher uses the prebuilt JAR.}
+
+\subsection{General use}
+
+\term{Why is the weight incorrect?}{The reported calibration uses 121,130 RAW per 226 g; weight (kg) = max(0, (RAW - reference) \texttimes{} 0.226 / 121,130). Zero the empty shelf; the browser-based tare resets when the page is reloaded. Negative displayed values are clamped to zero in the reported adjustment. A bad tare still requires recalibration.}
+
+\term{Why has the quantity not changed?}{Confirm that the matching weight direction and scan were received within 90 seconds; check the lot, serial and Scala logs. The backend data is stored in memory and restarts reset stock and history.}
+
+\section{Glossary}
+
+\textbf{Alert (\textit{Alerte}):} Warning returned by the backend for a detected condition.
+
+
+\clearpage
+
+% Original page 13
+
+\textbf{Batch (\textit{Lot}):} Group of packages with a lot identifier, quantity and expiration.
+
+
+\textbf{DataMatrix:} Two-dimensional code used to identify a box and its GS1 fields.
+
+
+\textbf{GTIN:} Global Trade Item Number identifying the product type.
+
+
+\textbf{MQTT:} Message protocol used between the sensors, broker and Scala backend.
+
+
+\textbf{Movement (\textit{Mouvement}):} Confirmed entry or withdrawal with quantity and timestamp.
+
+
+\textbf{Tare:} Zero reference used to convert a raw weight reading into a net measurement.
+
+
+\section{Bibliography}
+
+The reference list below identifies project documentation and source material for this revised guide.
+
+
+\subsection{Further reading}
+
+\textbf{References}\par
+
+[1] SmartStock team. Project repository: \href{https://github.com/ebarrach/SmartStock}{https://github.com/ebarrach/SmartStock}. Branch reported as feature/version-final; exact commit not verified.
+
+
+[2] SmartStock team. SmartStock-4-capteurs archived package: README, Scala sources, Arduino firmware and web interface.
+
+
+\subsection{Prerequisite resources}
+
+\textbf{References}\par
+
+[3] SmartStock team. Original User Guide (2026--2027) and prototype development notes, 18 December 2026. The original academic layout is retained.
+
+
+[4] Project launch instructions, integrated launcher test and web automated tests included in the archived package.
+
+
+\section{Index}
+
+\noindent\makebox[.52\linewidth][l]{Alerts, 5, 12}Errors, 11--12\par
+
+\noindent\makebox[.52\linewidth][l]{Batches, 5}Installation, 7--8\par
+
+\noindent\makebox[.52\linewidth][l]{Connection, 10}Inventory, 9\par
+
+\noindent\makebox[.52\linewidth][l]{DataMatrix, 9, 11}SmartStock, 3--4\par
+
+\section{Appendix}
+
+Validation of the available SmartStock-4-capteurs archive on 18 December 2026: all 14 web tests passed and the integration test succeeded using the real archived Scala/Web services and simulated MQTT. This does not certify the physical sensors or the changes made after that archive.
+
+
+\clearpage
+
+% Original page 14
+
+\subsection{Appendix A: Future plans}
+
+Physical acceptance of the final branch remains to be completed. The following checklist records the expected behavior and the available observations, without claiming tests that have not been verified.
+
+
+\par\noindent{\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.24408\linewidth}>{\raggedright\arraybackslash}p{0.33943\linewidth}>{\raggedright\arraybackslash}p{0.34784\linewidth}}
+
+\toprule
+
+\textbf{Test case} & \textbf{Expected result} & \textbf{Status / evidence} \\ \midrule
+
+Temperature and humidity & Numeric values received; correct alert thresholds. & Readings captured; thresholds to retest. \\ \hline
+
+Door transitions & Open and closed states correspond to the physical door. & Open state captured; both transitions to retest. \\ \hline
+
+Door open for 60 s & Alert appears; closes clear alert. & Final timing not measured. \\ \hline
+
+Tare and weight & Empty shelf 0 kg; known 226 g load near 0.226 kg. & Calibration issue reported; retest. \\ \hline
+
+Addition and withdrawal & Correct lot changes by +1 or -1, both event orders. & Two-order workflow reported; final retest required. \\ \hline
+
+DataMatrix on iPhone & LAN access, photo or manual scan fallback. & LAN observed; photo decoding to retest. \\ \hline
+
+Restart and reconnection & Door state recovers after restarting Scala or MQTT. & Final reconnection test pending. \\ \bottomrule
+
+\end{tabular}}\par
+
+For each test, record the date, exact Git revision, expected and actual results, pass/fail decision and supporting evidence. If a failure occurs, record its cause and repeat after correction.
+
+
+The inspected software uses default temperature thresholds of 15 to 25 \textdegree{}C and humidity thresholds of 40 to 60\%. These are prototype settings, not general medication storage recommendations. Confirm the appropriate values for each product before relying on alerts.
+
+
+Future work should prioritize durable inventory and history storage, robust correlation of concurrent packages, access control, trusted HTTPS for mobile live scanning, and physical performance and reliability testing. The reported one-second door state synchronization and 90-second scan/movement correlation require hardware acceptance on the final version.
+
+
+\end{document}

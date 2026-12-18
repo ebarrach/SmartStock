@@ -34,6 +34,21 @@ final case class CorrelationState(
 /** Correlates observations only; a candidate is not a committed stock movement. */
 final class Correlator(windowMillis: Long = 5000, toleranceGrams: Double = 0.5) {
   require(windowMillis > 0 && toleranceGrams.isFinite && toleranceGrams >= 0)
+
+  /** Combines correlated scan and weight inputs and validates a candidate movement.
+    * @param state
+    *   Pending scans and weights before this input.
+    * @param input
+    *   New scan or weight observation.
+    * @param product
+    *   Identified product with its unit weight.
+    * @param batch
+    *   Identified lot affected by the operation.
+    * @param now
+    *   Current time in milliseconds for expiry checks.
+    * @return
+    *   Updated correlation state plus a candidate, pending result or rejection.
+    */
   def accept(
       state: CorrelationState,
       input: SensorInput,
@@ -45,6 +60,13 @@ final class Correlator(windowMillis: Long = 5000, toleranceGrams: Double = 0.5) 
       state.pending.filter { case (_, p) => math.abs(now - p.receivedAt) <= windowMillis },
       state.seen.filter { case (_, (_, at)) => math.abs(now - at) <= windowMillis * 2 }
     )
+
+    /** Rejects the current correlation using its operation identifier.
+      * @param code
+      *   Machine-readable rejection reason.
+      * @return
+      *   The state and correlation error returned to the caller.
+      */
     def reject(code: String) = cleaned -> Left(CorrelationError(code))
     cleaned.seen.get(input.id) match {
       case Some((previous, _)) if previous == input => return cleaned -> Right(None)

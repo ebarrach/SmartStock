@@ -15,7 +15,7 @@ The repository contains three GitHub Actions workflows located in `../../.github
    - **Backend Agent (`../../code/smartstock-agent`):**
      - Environment: Ubuntu, JDK 21 (Eclipse Temurin), sbt.
      - Executed steps: Compilation (`sbt compile`), code style verification (`sbt scalafmtCheckAll`), and unit tests (`sbt test`).
-   - **Mobile Application (`../../code/mobile-app`):**
+   - **Mobile Application (`../../code/Apk`):**
      - Environment: Ubuntu, Node.js 22, React Native.
      - Executed steps: Clean dependency installation (`npm ci`), code formatting check (`npm run format:check`), static linting (`npm run lint`), TypeScript type checking (`npx tsc --noEmit`), and Jest unit testing (`npm test -- --runInBand`).
 

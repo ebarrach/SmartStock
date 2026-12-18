@@ -1,0 +1,11 @@
+[{
+  "batchId": "lot-5225faa2-177d-4ae2-b25f-61ae051179c5",
+  "eventId": "f7d3b57a-0aee-45b2-ad6b-b291ffda49db",
+  "initialPresenceUnknown": false,
+  "movementId": "0effc74e-169d-4314-b39d-4a2f2c11a28a",
+  "present": true,
+  "productId": "gtin-05099151913081",
+  "recordedAt": "2026-12-18T16:07:27.676706700Z",
+  "serial": "1A4GHXW6R7",
+  "source": "test-no-scale"
+}]

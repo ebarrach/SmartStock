@@ -13,6 +13,13 @@ import java.util.concurrent.TimeUnit
 import spray.json._
 
 class ConcurrentApiSpec extends ScalaTestWithActorTestKit with AnyWordSpecLike {
+
+  /** Starts an isolated file-backed API for a concurrent stock test.
+    * @param initial
+    *   Quantity used to seed the test batch.
+    * @param check
+    *   Assertions run with the API, client and fixture store.
+    */
   private def exercise(
       initial: Int
   )(check: (ApiServer, HttpClient, FileInventoryStore) => Unit): Unit = {
@@ -37,6 +44,16 @@ class ConcurrentApiSpec extends ScalaTestWithActorTestKit with AnyWordSpecLike {
     }
   }
 
+  /** Starts all withdrawal requests before collecting their statuses.
+    * @param server
+    *   API for the test inventory.
+    * @param client
+    *   HTTP transport used for the requests.
+    * @param ids
+    *   Command identifiers supplied by the competing requests.
+    * @return
+    *   One status per submitted request.
+    */
   private def withdraw(server: ApiServer, client: HttpClient, ids: Seq[String]): Vector[Int] = {
     // Start every request before waiting: independent clients compete for the same batch.
     val pending = ids.map { id =>

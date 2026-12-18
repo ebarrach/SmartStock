@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "sha256": {
+    "settings.json": "de1f27c38371603116d805eff1d02dc4a58a376f96e6b68d9e568ebbc44f7c21",
+    "products.json": "71c840971075bc8fb29dd1ec5502c8eac62f0cb7b41d2b413dfd01666bb969b9",
+    "receipts.json": "8536c1267814437e610d92de20af2cf5d6414032ca29a13c67e94656fef4ae4c",
+    "batches.json": "2cc5ac24323a5a63f18b61188d78bce5033b0f097f82b3d65055bb7f2fbaa614",
+    "metadata.json": "3fba3ffc8ff80ef4e3d2027013f42ad5cdc576da4e974adda5b41932a3c35107",
+    "movements.json": "379180d091b9e2ac7037f5928bbc313fcfbd9d44c877c787f415f1097ef9687b",
+    "units.json": "03a1191cf78144b767b816169d7d225d672980d48b62fdbebfa92157a9084d25",
+    "calibration.json": "ffe76c350d637b03ef97ad2f237405a1bef83d53e4e76003b22021536860d2b2",
+    "sensors.json": "9ae1f85709b0f21f9ea79b61af63c97e39e80dcaf79791c6b746fec1395b5cff"
+  },
+  "transactionId": "74383b7e-3b08-498b-8c2d-82098d95e8fe"
+}

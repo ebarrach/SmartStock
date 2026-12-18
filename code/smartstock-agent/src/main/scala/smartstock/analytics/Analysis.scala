@@ -7,12 +7,42 @@ import java.time.{Clock, Instant, LocalDate, YearMonth, ZoneOffset}
 import spray.json._
 
 object Analysis {
+
+  /** Encodes a finite analytical measure with three decimal places.
+    * @param value
+    *   Measure to encode.
+    * @return
+    *   A JSON number, or null for a nonfinite value.
+    */
   def number(value: Double): JsValue = if (value.isFinite)
     JsNumber(BigDecimal(value).setScale(3, BigDecimal.RoundingMode.HALF_UP))
   else JsNull
+
+  /** Extracts the UTC calendar date from an ISO instant.
+    * @param value
+    *   Timestamp accepted by Instant.parse.
+    * @return
+    *   The date in UTC.
+    */
   def date(value: String): LocalDate = Instant.parse(value).atZone(ZoneOffset.UTC).toLocalDate
+
+  /** Adds the magnitudes of movements with the requested kind.
+    * @param m
+    *   Movements included in the calculation.
+    * @param kind
+    *   Movement category to count.
+    * @return
+    *   Total units moved for that kind.
+    */
   private def sum(m: Vector[Movement], kind: String): Long =
     m.filter(_.kind == kind).map(x => math.abs(x.delta.toLong)).sum
+
+  /** Estimates daily consumption from recent capped rates and a bounded trend.
+    * @param rates
+    *   Observed daily-rate estimates in chronological order.
+    * @return
+    *   Estimated daily demand and population deviation of the recent rates.
+    */
   private def estimate(rates: Vector[Double]): (Double, Double) = {
     val median = if (rates.nonEmpty) rates.sorted.apply(rates.size / 2) else 0.0
     val capped = rates.map(r => if (median > 0) r.min(median * 2) else r)
@@ -29,6 +59,19 @@ object Analysis {
       else 0.0
     daily -> deviation
   }
+
+  /** Builds monthly stock, replenishment and daily sensor analytics.
+    * @param state
+    *   Inventory snapshot with movements and sensor aggregates.
+    * @param catalog
+    *   Product and replenishment parameters.
+    * @param months
+    *   Report window of 3, 6 or 12 calendar months.
+    * @param clock
+    *   Clock defining the calculation date.
+    * @return
+    *   The report payload consumed by the application.
+    */
   def report(state: Inventory, catalog: Catalog, months: Int, clock: Clock): JsObject = {
     require(Set(3, 6, 12)(months), "Periode attendue : 3, 6 ou 12 mois")
     val today = LocalDate.now(clock)
@@ -220,6 +263,15 @@ object Analysis {
 
 object AnalysisActor {
   final case class Calculate(state: Inventory, months: Int, replyTo: ActorRef[JsObject])
+
+  /** Creates the actor that answers analytics requests.
+    * @param catalog
+    *   Parameters shared by requests.
+    * @param clock
+    *   Clock used to calculate reporting windows.
+    * @return
+    *   The report-calculation behavior.
+    */
   def apply(catalog: Catalog, clock: Clock): Behavior[Calculate] = Behaviors.receiveMessage {
     command =>
       command.replyTo ! Analysis.report(command.state, catalog, command.months, clock)

@@ -6,6 +6,7 @@ from emitter import Gateway
 
 class GatewayTests(unittest.TestCase):
     def test_sequence_and_pending_events_survive_restart(self):
+        """Verifies that the emitter sequence and pending envelopes survive restart."""
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'events.sqlite'
             first = Gateway(path, 'simulated-cabinet')
@@ -21,6 +22,7 @@ class GatewayTests(unittest.TestCase):
                 second.close()
 
     def test_queue_full_preserves_counter_and_pending_events(self):
+        """Verifies that a full queue preserves its counter and pending events."""
         with tempfile.TemporaryDirectory() as directory:
             gateway = Gateway(Path(directory) / 'events.sqlite', 'source')
             try:

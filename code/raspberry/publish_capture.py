@@ -9,6 +9,7 @@ from uuid import UUID
 import paho.mqtt.client as mqtt
 
 def main():
+    """Publishes a validated paired hardware capture to the configured MQTT broker."""
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('capture')
     p.add_argument('--host',default=os.environ.get('SMARTSTOCK_MQTT_HOST','127.0.0.1'))
@@ -25,6 +26,15 @@ def main():
     user=os.environ.get('SMARTSTOCK_MQTT_USER')
     if user:client.username_pw_set(user,os.environ.get('SMARTSTOCK_MQTT_PASSWORD') or getpass.getpass('Mot de passe MQTT : '))
     def connected(_client,_userdata,_flags,reason,_properties):
+        """Records successful MQTT connection for the capture publisher.
+
+        Args:
+            _client (Client): Paho client passed by the callback.
+            _userdata (object): Client context, unused here.
+            _flags (object): Connection flags supplied by Paho.
+            reason (ReasonCode): Broker connection result.
+            _properties (object): MQTT connection metadata, unused here.
+        """
         if not reason.is_failure:ready.set()
     client.on_connect=connected
     try:

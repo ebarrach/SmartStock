@@ -12,6 +12,16 @@ from pathlib import Path
 from uuid import UUID, uuid4
 
 def resolve_batch(fields, inventory, requested=None):
+    """Resolves a scanned product and lot against the current inventory.
+
+    Args:
+        fields (dict): Decoded GTIN, lot and expiration fields.
+        inventory (dict): Current products and batches from the API.
+        requested (str): Explicit batch identity requested by the caller.
+
+    Returns:
+        Resolved batch identity when there is exactly one match.
+    """
     products=[p for p in inventory.get('products',[]) if p['dataMatrix']==fields['gtin']]
     if len(products)!=1:raise ValueError('Ambiguous or missing product DataMatrix')
     product=products[0]
@@ -23,6 +33,20 @@ def resolve_batch(fields, inventory, requested=None):
     return matches[0],product
 
 def envelopes(operation, scan, weight, calibration, batch_id, observed_at, inventory):
+    """Builds paired scan and calibrated weight events from one hardware capture.
+
+    Args:
+        operation (str): Explicit shared operation ID.
+        scan (dict): Dated decoded scanner observation.
+        weight (dict): Raw hardware capture with the matching operation ID.
+        calibration (dict): Device-bound calibration values.
+        batch_id (str): Requested batch identifier.
+        observed_at (str): Timestamp used to check capture freshness.
+        inventory (dict): Inventory used to verify lot identity.
+
+    Returns:
+        tuple[dict, dict]: Replay-stable envelopes for the two observations.
+    """
     op = str(UUID(operation))
     identities=[str(UUID(str(scan.get('id','')))),str(UUID(str(weight.get('captureId',''))))]
     if any(UUID(v).version!=4 for v in identities) or identities[0]==identities[1]:

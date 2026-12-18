@@ -2,7 +2,7 @@
 
 *Raspberry Pi and connectivity · step 2*
 
-> [Step 1 — architecture and tools](SmartStock_Raspberry_Connectivite.md) · **Step 2 — event envelope** · [Step 3 — reconnection and local queue](SmartStock_Raspberry_Connectivite_Reconnexion_File_Locale.md)
+> [Step 1 — architecture and tools](2026-11-26%20–%20SmartStock_Raspberry_Connectivite.md) · **Step 2 — event envelope** · [Step 3 — reconnection and local queue](2026-11-26%20–%20SmartStock_Raspberry_Connectivite_Reconnexion_File_Locale.md)
 
 All messages exchanged between the bag, the cabinet (Raspberry Pi) and the phone share the same JSON envelope, regardless of the transport: HTTPS over Wi-Fi or BLE/GATT. The envelope only describes the **container**; the content of `data` depends on the type of event and other areas of the project.
 
@@ -79,6 +79,6 @@ Tests on a real radio link remain to be carried out on the prototype.
 
 The eight-field v1 container is specified in `code/shared/events/envelope.schema.json`
 (repository root), with two JSON examples. This is a container contract, not the
-SS-007 business API. See the [dated addendum](../../method/analysis/2026-10-29%20–%20CONNECTIVITY_DECISIONS.md)
+SS-007 business API. See the [connectivity report](2026-11-28%20–%20SS-010_Connectivite.md)
 for ack rules, validation boundaries and remaining BLE/TLS work. Earlier Passed
 entries were documentary claims; use the local audit log for reproduced results.

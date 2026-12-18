@@ -11,7 +11,17 @@ class HardwareMqttSpec extends ScalaTestWithActorTestKit with AnyWordSpecLike {
   "Le raccordement materiel" should {
     "fermer une seule fois les ressources du transport sans demarrer de reseau" in {
       val store = new InventoryStore {
+
+        /** Gives the broker test actor an initially empty inventory.
+          * @return
+          *   The empty test snapshot.
+          */
         def load(): Inventory = Inventory()
+
+        /** Accepts a broker-test update without touching a real stock file.
+          * @param state
+          *   Snapshot passed to the store.
+          */
         def save(state: Inventory): Unit = ()
       }
       val inventory = spawn(InventoryActor(store))

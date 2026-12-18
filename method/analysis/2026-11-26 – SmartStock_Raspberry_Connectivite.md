@@ -4,7 +4,7 @@
 
 Reference architecture: local Wi-Fi communication between the cabinet and the phone, and Bluetooth Low Energy (BLE) communications between the bag, the cabinet and the phone. Choices not made are marked “to be confirmed by the team”.
 
-> Current S1 decisions and remaining hardware checks: [2026-10-29 addendum](../../method/analysis/2026-10-29%20–%20CONNECTIVITY_DECISIONS.md).
+> Current S1 decisions and remaining hardware checks: [connectivity report](2026-11-28%20–%20SS-010_Connectivite.md).
 > Historical examples below do not prove live radio communication.
 
 ## 1. Summary table of tools and technologies

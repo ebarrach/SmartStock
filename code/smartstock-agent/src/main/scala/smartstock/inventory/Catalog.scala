@@ -36,8 +36,23 @@ object Catalog {
   import InventoryJson._
   private implicit val entryFormat: RootJsonFormat[CatalogEntry] = jsonFormat9(CatalogEntry.apply)
   private implicit val catalogFormat: RootJsonFormat[Catalog] = jsonFormat2(Catalog.apply)
+
+  /** Serializes the validated catalog for API clients.
+    * @param catalog
+    *   Catalog to expose.
+    * @return
+    *   Catalog payload containing definitions and example-data metadata.
+    */
   def json(catalog: Catalog): JsValue = catalog.toJson
 
+  /** Decodes and validates a catalog before it can be used.
+    * @param text
+    *   Catalog JSON document.
+    * @param allowExamples
+    *   Whether demonstration definitions are permitted.
+    * @return
+    *   Validated catalog with unique product definitions.
+    */
   def parse(text: String, allowExamples: Boolean): Catalog = {
     val json = text.parseJson.asJsObject
     require(
@@ -88,6 +103,14 @@ object Catalog {
     catalog
   }
 
+  /** Reads and validates a UTF-8 catalog file.
+    * @param path
+    *   File containing product definitions.
+    * @param allowExamples
+    *   Whether demonstration definitions are permitted.
+    * @return
+    *   Validated on-disk catalog.
+    */
   def load(path: Path, allowExamples: Boolean): Catalog =
     try parse(Files.readString(path, UTF_8), allowExamples)
     catch {

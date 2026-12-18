@@ -1,0 +1,16 @@
+flowchart TD
+    accTitle: Hardware interfaces to verify
+    accDescr: Solid lines show the software link present in the code. Dashed lines show candidate physical interfaces whose connections still need verification.
+    reader["DataMatrix reader"]
+    weight["Weighing module"]
+    env["Temperature, humidity, IR"]
+    door["Arduino / door contact"]
+    gateway["Gateway input target Pi 3B"]
+    service["Scala service and thermal policy"]
+    fan["Fan actuator"]
+    reader -.-> gateway
+    weight -.-> gateway
+    env -.-> gateway
+    door -.-> gateway
+    gateway -->|"HTTP"| service
+    service -.-> fan

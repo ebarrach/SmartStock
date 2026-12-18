@@ -1,0 +1,16 @@
+flowchart TD
+    accTitle: Interfaces matérielles à confirmer
+    accDescr: Les traits pleins désignent la liaison logicielle présente dans le code. Les pointillés désignent les interfaces physiques candidates, dont le raccordement reste à vérifier.
+    reader["Lecteur DataMatrix"]
+    weight["Module de pesée"]
+    env["Température, humidité, IR"]
+    door["Arduino / contact de porte"]
+    gateway["Entrée passerelle Pi 3B cible"]
+    service["Service Scala et calcul thermique"]
+    fan["Ventilation actionneur"]
+    reader -.-> gateway
+    weight -.-> gateway
+    env -.-> gateway
+    door -.-> gateway
+    gateway -->|"HTTP"| service
+    service -.-> fan

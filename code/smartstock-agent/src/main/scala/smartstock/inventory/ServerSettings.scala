@@ -12,6 +12,11 @@ final case class ScaleCalibration(
     measuredAt: String,
     id: String
 ) {
+
+  /** Derives the signed conversion for a calibrated raw reading.
+    * @return
+    *   Grams per raw unit for this calibration.
+    */
   def gramsPerRaw: Double = referenceGrams / (loadedRaw - tareRaw)
 }
 final case class ServerSettings(
@@ -22,6 +27,19 @@ final case class ServerSettings(
     modeEpochMillis: Long = 0
 )
 object ServerSettingsRules {
+
+  /** Selects recent raw calibration samples for a single sensor.
+    * @param state
+    *   Inventory containing sensor readings.
+    * @param source
+    *   Scale identity used to filter readings.
+    * @param clock
+    *   Clock used to reject stale and future readings.
+    * @param after
+    *   Optional exclusive lower timestamp used after tare.
+    * @return
+    *   The latest matching readings, in recording order.
+    */
   def samples(
       state: Inventory,
       source: String,
@@ -37,6 +55,18 @@ object ServerSettingsRules {
       )
       .takeRight(10)
 
+  /** Applies sensor mode, calibration or archive changes to the stored settings.
+    * @param state
+    *   Inventory with existing settings and readings.
+    * @param operation
+    *   Settings mutation to apply.
+    * @param id
+    *   Command identity associated with the change.
+    * @param clock
+    *   Clock used for calibration windows and mode epochs.
+    * @return
+    *   Updated inventory or a domain rejection.
+    */
   def execute(
       state: Inventory,
       operation: InventoryOperation,
@@ -44,6 +74,13 @@ object ServerSettingsRules {
       clock: Clock
   ): Either[DomainError, Inventory] = {
     val config = state.serverSettings.getOrElse(ServerSettings())
+
+    /** Constructs the API conflict for a refused calibration request.
+      * @param message
+      *   Explanation of the unavailable calibration step.
+      * @return
+      *   Left result carrying the calibration rejection.
+      */
     def refuse(message: String) = Left(DomainError("calibration_unavailable", message, 409))
     operation match {
       case SetSensorMode(enabled) =>

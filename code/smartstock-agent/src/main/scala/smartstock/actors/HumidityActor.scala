@@ -57,8 +57,22 @@ object HumidityActor {
       replyTo: ActorRef[HumidityResult]
   ) extends Command
 
+  /** Starts the humidity actor with its default limits and healthy status.
+    * @return
+    *   The initial humidity behavior.
+    */
   def apply(): Behavior[Command] = {
 
+    /** Classifies humidity readings and handles sensor and limit updates.
+      * @param sensorWorking
+      *   Whether measurements can be processed.
+      * @param minHumidity
+      *   Lower relative humidity limit in percent.
+      * @param maxHumidity
+      *   Upper relative humidity limit in percent.
+      * @return
+      *   The handler for the current sensor status and limits.
+      */
     def behavior(
         sensorWorking: Boolean,
         minHumidity: Double,

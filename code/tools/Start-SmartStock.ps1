@@ -11,6 +11,14 @@ param(
 )
 $ErrorActionPreference='Stop'
 $root=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
+<#
+.SYNOPSIS
+Resolves a configured path independently of the caller's working directory.
+.PARAMETER value
+Absolute path or path relative to the project root.
+.OUTPUTS
+System.String. The normalized absolute path.
+#>
 function ProjectPath([string]$value) {
     if([IO.Path]::IsPathRooted($value)){return [IO.Path]::GetFullPath($value)}
     return [IO.Path]::GetFullPath((Join-Path $root $value))

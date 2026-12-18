@@ -12,6 +12,14 @@ from uuid import uuid4
 CODE='(01)05400711223344(17)291231(10)USB(21)USB0001'
 
 def create(path):
+    """Creates a new, isolated demonstration inventory for the USB recipe.
+
+    Args:
+        path (str or Path): New destination JSON file.
+
+    Returns:
+        str: DataMatrix of the known-absent demonstration unit.
+    """
     now=datetime.now(timezone.utc)
     product=dict(id='usb-test',name='Boîte USB — EXEMPLE sans balance',dataMatrix='05400711223344',unitWeightGrams=10,minStock=0)
     batch=dict(id='USB-LOT',productId=product['id'],location='cabinet',quantity=0,expiresOn='2029-12-31',lotCode='USB',serialInventoryStatus='inventoried',traceabilityNote='EXEMPLE logiciel : USB0001 deja retiree dans le journal de preparation')

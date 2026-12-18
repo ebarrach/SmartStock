@@ -14,13 +14,36 @@ class ApiSpec extends ScalaTestWithActorTestKit with AnyWordSpecLike {
   "API HTTP reelle" should {
     "exposer catalogue, stock, erreurs, mouvements et mesures conformes" in {
       val store = new InventoryStore {
+
+        /** Supplies an empty store to the API fixture.
+          * @return
+          *   The initial empty inventory.
+          */
         def load(): Inventory = Inventory()
+
+        /** Accepts a fixture save without writing to disk.
+          * @param state
+          *   Inventory submitted by the actor.
+          */
         def save(state: Inventory): Unit = ()
       }
       val actor = spawn(InventoryActor(store))
       val server = new ApiServer(actor, simulated = true)(system)
       server.start()
       val client = HttpClient.newHttpClient()
+
+      /** Sends a request to the test API with a command identifier.
+        * @param method
+        *   HTTP method to send.
+        * @param path
+        *   Route below the local server origin.
+        * @param body
+        *   Optional serialized JSON payload.
+        * @param id
+        *   Command identifier for retries.
+        * @return
+        *   HTTP response for the test assertions.
+        */
       def request(
           method: String,
           path: String,

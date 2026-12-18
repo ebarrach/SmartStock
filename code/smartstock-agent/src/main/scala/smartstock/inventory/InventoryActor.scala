@@ -16,12 +16,21 @@ trait InventoryStore {
   def save(state: Inventory): Unit
 }
 final class FileInventoryStore(path: Path, allowExamples: Boolean = false) extends InventoryStore {
+
+  /** Reads and validates the legacy single-file inventory.
+    * @return
+    *   Stored inventory, or an empty state if no file exists.
+    */
   def load(): Inventory =
     if (Files.exists(path)) {
       val state = Files.readString(path, UTF_8).parseJson.convertTo[Inventory]
       InventoryValidation.validate(state, allowExamples)
     } else Inventory()
 
+  /** Flushes and atomically replaces the legacy single-file inventory.
+    * @param state
+    *   Snapshot to persist.
+    */
   def save(state: Inventory): Unit = {
     val directory = path.toAbsolutePath.getParent
     Files.createDirectories(directory)
@@ -44,6 +53,15 @@ final class FileInventoryStore(path: Path, allowExamples: Boolean = false) exten
 }
 
 object InventoryValidation {
+
+  /** Checks storage consistency and whether the selected profile accepts example data.
+    * @param state
+    *   Inventory decoded from durable storage.
+    * @param allowExamples
+    *   Whether to accept a demonstration dataset.
+    * @return
+    *   The supplied state after validation.
+    */
   def validate(state: Inventory, allowExamples: Boolean): Inventory = {
     require(allowExamples || state.dataset != "demo", "Stockage Demo interdit en mode reel")
     require(Set("real", "legacy", "demo")(state.dataset), "Mode du stockage invalide")
@@ -128,9 +146,23 @@ object InventoryActor {
   final case class Get(replyTo: ActorRef[Inventory]) extends Command
 
   // Spawn on smartstock.storage-dispatcher: serializes writes away from the router.
+  /** Loads the store and creates the canonical inventory writer.
+    * @param store
+    *   Persistent state repository.
+    * @param clock
+    *   Clock passed to inventory validation and mutations.
+    * @return
+    *   The actor behavior serving reads and serialized commands.
+    */
   def apply(store: InventoryStore, clock: Clock = Clock.systemUTC()): Behavior[Command] =
     Behaviors.setup { _ =>
       val initial = store.load() // Corrupt storage fails startup, never silently resets stock.
+      /** Serves snapshots and publishes state changes only after storage succeeds.
+        * @param state
+        *   Latest successful inventory state.
+        * @return
+        *   The command handler with the latest committed inventory.
+        */
       def active(state: Inventory): Behavior[Command] = Behaviors.receiveMessage {
         case Get(replyTo) => replyTo ! state; Behaviors.same
         case Execute(operation, id, replyTo) =>

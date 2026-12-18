@@ -28,12 +28,28 @@ class CameraOperationApiSpec extends ScalaTestWithActorTestKit with AnyWordSpecL
         )
       )
       val store = new InventoryStore {
-        def load(): Inventory = persisted; def save(s: Inventory): Unit = persisted = s
+
+        /** Reads the latest snapshot in the in-memory camera-operation fixture.
+          * @return
+          *   Persisted test state.
+          */
+        def load(): Inventory = persisted;
+
+        /** Updates the in-memory camera-operation fixture.
+          * @param s
+          *   Inventory snapshot to save.
+          */
+        def save(s: Inventory): Unit = persisted = s
       }
       val actor = spawn(InventoryActor(store)); val server = new ApiServer(actor)(system);
       server.start()
       val client = HttpClient.newHttpClient()
       val operation = UUID.randomUUID().toString
+
+      /** Queries the test API for the pending or confirmed operation.
+        * @return
+        *   HTTP response describing the operation.
+        */
       def get = client.send(
         HttpRequest
           .newBuilder(URI.create(s"http://127.0.0.1:${server.port}/api/v1/operations/$operation"))
@@ -41,6 +57,19 @@ class CameraOperationApiSpec extends ScalaTestWithActorTestKit with AnyWordSpecL
           .build(),
         HttpResponse.BodyHandlers.ofString()
       )
+
+      /** Sends a versioned correlated observation to the API.
+        * @param kind
+        *   Event discriminator.
+        * @param data
+        *   Event-specific fields.
+        * @param seq
+        *   Source sequence number.
+        * @param id
+        *   Stable event identifier.
+        * @return
+        *   HTTP response for the submitted observation.
+        */
       def post(kind: String, data: JsObject, seq: Int, id: String) = {
         val payload = JsObject(
           "v" -> JsNumber(1),

@@ -39,7 +39,7 @@ La règle existante est limitée à Java, TCP18119, LocalSubnet, profil Privé. 
 Les adresses IPv4 locales sont configurables sans reconstruire l’APK. Android autorise HTTP au niveau applicatif ; le client réseau React Native filtre les destinations à l’exécution (RFC1918 : 10/8, 172.16/12, 192.168/16, et loopback127/8), y compris les redirections. HTTP public et noms DNS HTTP sont refusés ; HTTPS conserve la vérification standard des certificats et du nom d’hôte. HTTP reste non chiffré, même sur le LAN. La règle XML seule ne limite pas HTTP aux sous-réseaux privés ; c’est le filtrage applicatif/natif qui le fait pour les appels réseau SmartStock. Une nouvelle bibliothèque native utilisant son propre client devra appliquer la même politique.
 
 ```powershell
-# Depuis code/mobile-app/android, JDK21 et SDK configurés :
+# Depuis code/Apk/android, JDK21 et SDK configurés :
 ./gradlew.bat :app:assembleStandalone --no-daemon --max-workers=2
 adb install -r app/build/outputs/apk/standalone/app-standalone.apk
 ```

@@ -5,6 +5,15 @@ import spray.json._
 import InventoryJson._
 
 object StorageMigration {
+
+  /** Checks that a migration preserves the existing JSON values recursively.
+    * @param source
+    *   Original JSON value.
+    * @param destination
+    *   Corresponding migrated JSON value.
+    * @return
+    *   Whether the destination contains all meaningful values from the source.
+    */
   private def preserves(source: JsValue, destination: JsValue): Boolean =
     (source, destination) match {
       case (a: JsObject, b: JsObject) =>
@@ -23,6 +32,19 @@ object StorageMigration {
         a.size == b.size && a.zip(b).forall { case (x, y) => preserves(x, y) }
       case (a, b) => a == b
     }
+
+  /** Migrates a monolithic inventory under exclusive locks and verifies its equivalence.
+    * @param source
+    *   Existing monolithic inventory file.
+    * @param target
+    *   Destination directory for the split inventory files.
+    * @param allowExamples
+    *   Whether a demo dataset may be migrated.
+    * @return
+    *   The inventory reloaded from the destination directory.
+    * @throws IllegalArgumentException
+    *   If the source is missing or the destination diverges.
+    */
   def migrate(source: Path, target: Path, allowExamples: Boolean): Inventory =
     InventoryProcessLock.withLock(source) { lockedSource =>
       require(Files.isRegularFile(lockedSource), "Source absente : aucune initialisation implicite")
@@ -45,6 +67,11 @@ object StorageMigration {
         verified
       }
     }
+
+  /** Runs the explicit migration from a monolithic JSON file to a directory store.
+    * @param args
+    *   Source filename, destination directory and optional example-data permission.
+    */
   def main(args: Array[String]): Unit = {
     require(
       args.length == 2 || (args.length == 3 && args(2) == "--allow-examples"),
@@ -64,6 +91,17 @@ object StorageMigration {
 /** Lossless rollback/export, including movements written AFTER migration. Never overwrites a file.
   */
 object StorageExport {
+
+  /** Exports the current split inventory to a new monolithic file for rollback.
+    * @param directory
+    *   Source inventory directory to lock and read.
+    * @param destination
+    *   New file outside that directory.
+    * @param allowExamples
+    *   Whether a demo dataset may be exported.
+    * @return
+    *   The state written and verified in the export file.
+    */
   def export(directory: Path, destination: Path, allowExamples: Boolean): Inventory = {
     require(
       !destination.toAbsolutePath.normalize().startsWith(directory.toAbsolutePath.normalize()),
@@ -84,6 +122,11 @@ object StorageExport {
       state
     }
   }
+
+  /** Exports the committed directory snapshot to a new monolithic JSON file.
+    * @param args
+    *   Source store, destination filename and optional example-data permission.
+    */
   def main(args: Array[String]): Unit = {
     require(
       args.length == 2 || (args.length == 3 && args(2) == "--allow-examples"),

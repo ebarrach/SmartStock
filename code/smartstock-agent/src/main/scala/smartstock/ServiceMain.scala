@@ -14,6 +14,11 @@ import spray.json._
 import smartstock.inventory.InventoryJson._
 
 object ServiceMain {
+
+  /** Selects the inventory store and starts the API with an exclusive storage lock.
+    * @param args
+    *   Command-line arguments, including the optional demo switch.
+    */
   def main(args: Array[String]): Unit = {
     val root = ProjectPaths.root
     val legacy =
@@ -44,8 +49,26 @@ object ServiceMain {
       run(args, store, root)
     }
   }
+
+  /** Starts the inventory, API and optional MQTT subscription for the selected profile.
+    * @param args
+    *   Startup arguments selecting demo or real mode.
+    * @param store
+    *   Canonical inventory store for this instance.
+    * @param root
+    *   Project root for resolving configuration paths.
+    */
   private def run(args: Array[String], store: InventoryStore, root: Path): Unit = {
     val demo = args.contains("--demo")
+
+    /** Reads a numeric environment setting or falls back to the supplied value.
+      * @param name
+      *   Environment variable to read.
+      * @param fallback
+      *   Value used when the variable is missing.
+      * @return
+      *   Parsed setting or fallback.
+      */
     def setting(name: String, fallback: Double): Double =
       sys.env.get(name).map(_.toDouble).getOrElse(fallback)
     val limits = EnvironmentLimits(

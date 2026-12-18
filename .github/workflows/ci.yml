@@ -64,7 +64,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: code/mobile-app
+        working-directory: code/Apk
 
     steps:
       - name: Checkout repository
@@ -89,6 +89,55 @@ jobs:
 
       - name: Run tests
         run: npm test -- --runInBand
+
+      - name: Build the React Native browser target
+        run: npm run build:web
+
+      - name: Set up Android build JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006" "cmake;3.22.1"
+
+      - name: Build the standalone Android test APK
+        working-directory: code/Apk/android
+        run: bash ./gradlew :app:assembleStandalone -PreactNativeArchitectures=arm64-v8a --no-daemon --max-workers=2
+
+  web-application:
+    name: WebApp - Browser and launcher tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: code/WebApp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: code/WebApp/web/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: sbt/setup-sbt@v1
+      - name: Package the Web Scala sources
+        working-directory: code/WebApp/scala
+        run: sbt package
+      - run: npm ci
+        working-directory: code/WebApp/web
+      - name: Validate JavaScript entry points
+        run: |
+          node --check scripts/launcher.mjs
+          node --check web/server.mjs
+          for file in web/public/*.mjs; do node --check "$file" || exit 1; done
+      - run: npm test
+        working-directory: code/WebApp/web
+      - name: Run Web, Scala runtime and MQTT integration tests
+        run: node tests/integration-launcher.mjs
 
   connectivity-tests:
     name: Connectivity - Protocol simulation
