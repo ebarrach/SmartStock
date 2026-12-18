@@ -1,6 +1,13 @@
 import storage from './connectionStorage';
 export type Connection = { mode: 'api' | 'demo'; url: string };
 const key = 'connection-v1';
+/**
+ * Validates an API base address for the browser or the native client.
+ * @param value - Address entered by the user or restored from preferences.
+ * @param web - Whether the browser's relative proxy route is allowed.
+ * @returns The trimmed address without a trailing slash.
+ * @throws If the URL or its transport is unsupported.
+ */
 export function normalizeServer(value: string, web: boolean): string {
   const trimmed = value.trim().replace(/\/$/, '');
   if (web && trimmed === '/agent') return trimmed;
@@ -36,6 +43,11 @@ export function normalizeServer(value: string, web: boolean): string {
     );
   return trimmed;
 }
+/**
+ * Reads and validates the locally stored connection settings.
+ * @param web - Whether to accept the browser's relative proxy route.
+ * @returns The saved connection or null when no preferences exist.
+ */
 export async function loadConnection(web: boolean): Promise<Connection | null> {
   const raw = await storage.getItem(key);
   if (raw === null) return null;
@@ -52,6 +64,11 @@ export async function loadConnection(web: boolean): Promise<Connection | null> {
     url: value.url ? normalizeServer(value.url, web) : '',
   };
 }
+/**
+ * Persists the active connection locally.
+ * @param value - The selected mode and base URL to restore on startup.
+ * @returns A promise that resolves when the preferences are written.
+ */
 export async function saveConnection(value: Connection) {
   await storage.setItem(key, JSON.stringify(value));
 }

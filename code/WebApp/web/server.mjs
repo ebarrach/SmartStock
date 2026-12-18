@@ -14,6 +14,12 @@ let names = Object.create(null);
 try { const stored=JSON.parse(await readFile(NAMES_FILE,'utf8')); for(const [gtin,name] of Object.entries(stored)) if(/^\d{14}$/.test(gtin)&&typeof name==='string') names[gtin]=name; }
 catch(e) { if(e.code!=='ENOENT') throw e; }
 let nameWrites=Promise.resolve();
+/**
+ * Serializes and persists a product name before publishing it to Web clients.
+ * @param {string} gtin - Product GTIN.
+ * @param {string} name - Validated display name.
+ * @returns {Promise<void>} Resolves after the catalogue file is replaced.
+ */
 function saveName(gtin,name) {
   const task=nameWrites.catch(()=>{}).then(async()=>{
     const next={...names,[gtin]:name};
@@ -34,16 +40,40 @@ if ((process.env.SMARTSTOCK_TLS_CERT || process.env.SMARTSTOCK_TLS_KEY) && !SECU
 if (!['http:', 'https:'].includes(TARGET.protocol)) throw Error('SMARTSTOCK_API_TARGET doit etre une URL HTTP(S).');
 const GET_ROUTES = new Set(['/api/sensors','/api/health','/api/inventory','/api/history','/api/expirations','/api/alerts','/api/alerts/temperature','/api/alerts/humidity','/api/alerts/door']);
 const TYPES = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.json':'application/json; charset=utf-8'};
+/**
+ * Writes a JSON response with caching disabled.
+ * @param {import("node:http").ServerResponse} res - Response to complete.
+ * @param {number} code - HTTP status code.
+ * @param {unknown} body - JSON-serializable payload.
+ */
 function json(res, code, body) { res.writeHead(code, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}); res.end(JSON.stringify(body)); }
+/**
+ * Reads a request body up to the scan payload limit.
+ * @param {import("node:http").IncomingMessage} req - Incoming scan request.
+ * @returns {Promise<string>} UTF-8 request body.
+ * @throws {Error} If the payload is larger than 4096 bytes.
+ */
 async function readBody(req) {
   const chunks=[]; let n=0;
   for await (const chunk of req) { n += chunk.length; if(n>4096) { const e=Error('JSON trop volumineux'); e.status=413; throw e; } chunks.push(chunk); }
   return Buffer.concat(chunks).toString('utf8');
 }
+/**
+ * Checks that the input carries the Web scan fields and passes GS1 validation.
+ * @param {unknown} x - Decoded request payload.
+ * @returns {boolean} Whether the scan can be forwarded.
+ */
 function validScan(x) {
   if(!x || typeof x!=='object' || ['raw','gtin','serial','lot','expiration'].some(k=>typeof x[k]!=='string')) return false;
   try { validateScan(x); return true; } catch { return false; }
 }
+/**
+ * Handles the name catalogue locally and forwards supported requests to Scala.
+ * @param {import("node:http").IncomingMessage} req - Browser API request.
+ * @param {import("node:http").ServerResponse} res - Response to complete.
+ * @param {URL} url - Parsed request URL.
+ * @returns {Promise<void>} Resolves after sending the response.
+ */
 async function api(req,res,url) {
   if(req.method==='GET' && url.pathname==='/api/medication-names') return json(res,200,{names});
   const isScan = req.method==='POST' && ['/api/scans','/api/qrbot/scan'].includes(url.pathname);
@@ -86,6 +116,12 @@ async function api(req,res,url) {
     res.end(text);
   } catch(e) { json(res,502,{error:`Backend Scala inaccessible (${TARGET.origin}). Vérifier sbt et SMARTSTOCK_API_PORT.`,detail:e.cause?.code||e.name}); }
 }
+/**
+ * Routes API requests and streams browser assets with security headers.
+ * @param {import("node:http").IncomingMessage} req - Incoming Web request.
+ * @param {import("node:http").ServerResponse} res - Response to write.
+ * @returns {Promise<void>} Resolves after handling the request or starting the file stream.
+ */
 async function handler(req,res) {
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Referrer-Policy','no-referrer');

@@ -23,6 +23,9 @@ let interrupted = false;
 let signalResolve;
 const signalPromise = new Promise(resolve => { signalResolve = resolve; });
 
+/**
+ * Records a shutdown request and releases the launcher shutdown wait.
+ */
 function signal() {
   if (!interrupted) {
     interrupted = true;
@@ -33,9 +36,19 @@ function signal() {
 process.on('SIGINT', signal);
 process.on('SIGTERM', signal);
 
+/**
+ * Checks whether setup was interrupted.
+ * @throws {Error} If shutdown was requested.
+ */
 function checkCancelled() {
   if (interrupted) throw new Error('Demarrage annule.');
 }
+/**
+ * Checks whether a local address and port can be bound.
+ * @param {number} port - TCP port to probe.
+ * @param {string} bindHost - Local address to bind.
+ * @returns {Promise<void>} Resolves after releasing the temporary listener.
+ */
 function checkPort(port, bindHost) {
   return new Promise((resolve, reject) => {
     const server = net.createServer();
@@ -43,6 +56,10 @@ function checkPort(port, bindHost) {
     server.listen(port, bindHost, () => server.close(error => error ? reject(error) : resolve()));
   });
 }
+/**
+ * Opens an IPv4 probe to determine broker reachability and the PC address used.
+ * @returns {Promise<{raspberryIP: string, pcIP: string}>} Remote and local addresses of the broker connection.
+ */
 function connectToBroker() {
   return new Promise((resolve, reject) => {
     const socket = net.createConnection({ host, port: mqttPort, family: 4 });
@@ -60,6 +77,15 @@ function connectToBroker() {
     socket.once('timeout', fail);
   });
 }
+/**
+ * Starts and tracks a child service for readiness and shutdown.
+ * @param {string} name - Display name used in launcher messages.
+ * @param {string} command - Executable to start.
+ * @param {string[]} args - Arguments passed to that executable.
+ * @param {string} cwd - Child working directory.
+ * @param {NodeJS.ProcessEnv} env - Child environment.
+ * @returns {object} The tracked process state and its completion promise.
+ */
 function start(name, command, args, cwd, env) {
   const child = spawn(command, args, { cwd, env, stdio: ['ignore', 'inherit', 'inherit'], windowsHide: true });
   const state = { name, child, ended: false, error: null, code: null };
@@ -79,6 +105,14 @@ function start(name, command, args, cwd, env) {
   children.push(state);
   return state;
 }
+/**
+ * Waits for a service health endpoint while checking tracked child processes.
+ * @param {{name: string, ended: boolean}} state - Service state used for diagnostics.
+ * @param {string} url - Health endpoint to poll.
+ * @param {number} seconds - Overall readiness timeout.
+ * @returns {Promise<void>} Resolves after the endpoint returns a healthy response.
+ * @throws {Error} If setup is interrupted, a service exits or readiness times out.
+ */
 async function waitReady(state, url, seconds) {
   const end = Date.now() + seconds * 1000;
   while (Date.now() < end) {
@@ -94,6 +128,10 @@ async function waitReady(state, url, seconds) {
   }
   throw new Error(`${state.name} ne repond pas sur ${url}. Consulte les messages ci-dessus.`);
 }
+/**
+ * Waits for or terminates the child services started by this launcher.
+ * @returns {Promise<void>} Resolves after the bounded shutdown waits.
+ */
 async function stopChildren() {
   if (interrupted) {
     // Ctrl+C atteint normalement les enfants qui partagent la console.

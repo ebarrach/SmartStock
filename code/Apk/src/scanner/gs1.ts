@@ -6,11 +6,22 @@ export type GS1 = Readonly<{
   serial?: string;
 }>;
 const GS = '\u001d';
+/**
+ * Pads supported numeric GTIN formats to fourteen digits for matching.
+ * @param value - Stored or scanned product identifier.
+ * @returns The padded GTIN or the original value for other identifier formats.
+ */
 export function normalizeGTIN(value: string): string {
   return /^(?:\d{8}|\d{12}|\d{13}|\d{14})$/.test(value)
     ? value.padStart(14, '0')
     : value;
 }
+/**
+ * Decodes the supported GS1 fields while retaining the original scan.
+ * @param raw - DataMatrix payload, including any GS1 separators.
+ * @returns The raw text and the identifiers present in the payload.
+ * @throws If the payload is invalid or has ambiguous fields.
+ */
 export function decodeGS1(raw: string): GS1 {
   if (!raw || raw.length > 2048) throw Error('DataMatrix vide ou trop long');
   let text = raw.replace(/^\]d2/i, '').replace(/[\r\n]+$/, '');

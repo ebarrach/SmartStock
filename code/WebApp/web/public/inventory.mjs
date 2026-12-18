@@ -1,4 +1,13 @@
 // Enrichit le stock sans modifier les quantités ni inventer de métadonnées.
+/**
+ * Enriches stock rows with names and unambiguous lot and expiration metadata.
+ * @param {Record<string, number>} stock - Quantities indexed by stock identifier.
+ * @param {{batchId: string, gtin: string, expiration: string}[]} batches - Known batch metadata.
+ * @param {Record<string, string>} names - Product names by GTIN.
+ * @param {{medicationId: string, batchId?: string}[]} movements - History used to identify possible lots.
+ * @param {{gtin: string, lot: string, expiration: string}[]} scans - Submitted scans used to match lot metadata.
+ * @returns {{id: string, q: number, gtin: string, name: string, lot: string, expiry: string, multipleLots: boolean}[]} Display rows with the original quantities.
+ */
 export function inventoryRows(stock={}, batches=[], names={}, movements=[], scans=[]) {
   return Object.entries(stock).map(([id,q])=>{
     const gtinFromId=id.match(/^(\d{14})(?:-|$)/)?.[1];

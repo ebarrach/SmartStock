@@ -15,6 +15,14 @@ MQTT_TOPIC = "smartstock/events"
 
 class Sensor:
     def __init__(self, name, constructor, read_value, unit):
+        """Set up a sensor wrapper before opening the physical device.
+
+        Args:
+            name (str): Sensor name used in MQTT events.
+            constructor (Callable): Factory for the Phidget device.
+            read_value (Callable): Function that reads a value from the device.
+            unit (str): Unit label published with measurements.
+        """
         self.name = name
         self.constructor = constructor
         self.read_value = read_value
@@ -24,6 +32,13 @@ class Sensor:
         self.next_attempt = 0
 
     def update_status(self, connected, client, ready):
+        """Publish an event when the local attachment state changes.
+
+        Args:
+            connected (bool): Current device attachment state.
+            client (mqtt.Client): Client used for publishing.
+            ready (threading.Event): Flag indicating broker connectivity.
+        """
         if self.online == connected:
             return
         self.online = connected
@@ -35,6 +50,12 @@ class Sensor:
         })
 
     def read(self, client, ready):
+        """Read and publish a measurement, reopening the device when a retry is due.
+
+        Args:
+            client (mqtt.Client): Client used for publishing.
+            ready (threading.Event): Flag indicating broker connectivity.
+        """
         now = time.monotonic()
         if self.device is None:
             if now < self.next_attempt:
@@ -67,6 +88,13 @@ class Sensor:
 
 
 def publish(client, ready, event):
+    """Timestamp and publish an event while the broker is connected.
+
+    Args:
+        client (mqtt.Client): Client used for the QoS 1 publication.
+        ready (threading.Event): Flag indicating broker connectivity.
+        event (dict): Event whose timestamp is set before serialization.
+    """
     if not ready.is_set():
         return
     event["timestamp"] = datetime.now(timezone.utc).isoformat()
@@ -74,12 +102,22 @@ def publish(client, ready, event):
 
 
 def main():
+    """Connect to MQTT, poll the two Phidget sensors and close them on exit."""
     password = getpass.getpass("Mot de passe MQTT : ")
     connected = threading.Event()
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
     client.username_pw_set(MQTT_USER, password)
 
     def on_connect(_client, _userdata, _flags, reason_code, _properties):
+        """Update broker readiness using the connection result.
+
+        Args:
+            _client (mqtt.Client): Paho client supplied by the callback.
+            _userdata (object): User data supplied by Paho.
+            _flags (mqtt.ConnectFlags): Broker connection flags.
+            reason_code (mqtt.ReasonCode): Broker connection result.
+            _properties (object): Optional protocol properties supplied by Paho.
+        """
         if reason_code.is_failure:
             print(f"[MQTT] Connexion refusee : {reason_code}", flush=True)
             connected.clear()
@@ -88,6 +126,15 @@ def main():
             connected.set()
 
     def on_disconnect(_client, _userdata, _flags, reason_code, _properties):
+        """Clear broker readiness when the MQTT session closes.
+
+        Args:
+            _client (mqtt.Client): Paho client supplied by the callback.
+            _userdata (object): User data supplied by Paho.
+            _flags (mqtt.DisconnectFlags): Broker disconnection flags.
+            reason_code (mqtt.ReasonCode): Disconnection result reported by Paho.
+            _properties (object): Optional protocol properties supplied by Paho.
+        """
         print(f"[MQTT] Deconnecte : {reason_code}", flush=True)
         connected.clear()
 

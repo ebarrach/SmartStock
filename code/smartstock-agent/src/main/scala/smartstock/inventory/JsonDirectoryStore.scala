@@ -143,6 +143,10 @@ final class JsonDirectoryStore(
     Files.deleteIfExists(journal)
   }
 
+  /** Recovers an interrupted transaction before reading and validating the stored sections.
+    * @return
+    *   The committed inventory, or an empty inventory for a new store.
+    */
   def load(): Inventory = synchronized {
     require(!poisoned, "Stockage en erreur : redemarrage requis")
     recover()
@@ -210,6 +214,10 @@ final class JsonDirectoryStore(
     state.getOrElse(Inventory())
   }
 
+  /** Commits the inventory sections together and recovers or propagates write failures.
+    * @param next
+    *   Complete inventory state to persist.
+    */
   def save(next: Inventory): Unit = synchronized {
     require(!poisoned, "Stockage en erreur : redemarrage requis")
     if (!loaded) load()

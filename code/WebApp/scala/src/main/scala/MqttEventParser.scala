@@ -31,6 +31,10 @@ object MqttEventParser {
 
   case class Unknown(name: String) extends Event
 
+  /** Decodes a flat or enveloped MQTT observation for the Web agent.
+    * @param payload JSON payload received from the broker.
+    * @return The decoded event or an error message for a malformed payload.
+    */
   def parse(payload: String): Either[String, Event] =
     Try {
       val json = ujson.read(payload)

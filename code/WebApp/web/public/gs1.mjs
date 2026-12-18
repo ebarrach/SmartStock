@@ -1,5 +1,11 @@
 // Analyse les identifiants GS1 01 (GTIN), 17 (expiration), 10 (lot), 21 (série).
 // Respecte FNC1/GS. Sans séparateur, ne devine jamais silencieusement les champs variables.
+/**
+ * Converts a GS1 expiration date to an ISO calendar date.
+ * @param {string} s - Date in YYMMDD format; day zero means month end.
+ * @returns {string} ISO date in YYYY-MM-DD format.
+ * @throws {Error} If the month or day is invalid.
+ */
 export function expiryDate(s) {
   if(!/^\d{6}$/.test(s)) throw Error('Date GS1 attendue au format AAMMJJ.');
   const y=2000+Number(s.slice(0,2)), m=Number(s.slice(2,4)), d=Number(s.slice(4,6));
@@ -9,6 +15,12 @@ export function expiryDate(s) {
   if(d>last) throw Error('Jour GS1 invalide.');
   return `${y}-${String(m).padStart(2,'0')}-${String(d||last).padStart(2,'0')}`;
 }
+/**
+ * Extracts and validates the GTIN, lot, serial and expiration from a scan.
+ * @param {string} input - Raw GS1 scan, with optional symbology prefix and separators.
+ * @returns {{raw: string, gtin: string, serial: string, lot: string, expiration: string}} Decoded scan.
+ * @throws {Error} If a required field is missing, invalid or ambiguous.
+ */
 export function parseGS1(input) {
   const raw=String(input||'').trim();
   let code=raw.replace(/^\](?:d2|Q3|C1)/i,'').replace(/<GS>|\[GS\]|\\u001[dD]/g,'\x1d').replace(/^\x1d+/,'');
@@ -48,6 +60,12 @@ export function parseGS1(input) {
   const result={raw,gtin:fields['01'],serial:fields['21'],lot:fields['10'],expiration:expiryDate(fields['17'])};
   validateScan(result); return result;
 }
+/**
+ * Checks the required fields of a decoded or manually entered scan.
+ * @param {{raw: string, gtin: string, serial: string, lot: string, expiration: string}} x - Scan fields to validate.
+ * @returns {typeof x} The original validated scan.
+ * @throws {Error} If identifiers or the ISO expiration date are invalid.
+ */
 export function validateScan(x) {
   if(!x.raw || !/^\d{14}$/.test(x.gtin)) throw Error('Le GTIN doit contenir 14 chiffres et le code brut doit être renseigné.');
   if(!x.serial||x.serial.length>20||!x.lot||x.lot.length>20||/[\x00-\x1f]/.test(x.serial+x.lot))throw Error('Série et lot requis (1 à 20 caractères).');

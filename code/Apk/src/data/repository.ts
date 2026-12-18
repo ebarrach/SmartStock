@@ -64,6 +64,12 @@ function record(value: unknown): Record<string, unknown> {
   }
   return value as Record<string, unknown>;
 }
+/**
+ * Checks the inventory snapshot against the fields used by the app.
+ * @param value - Decoded API response or demo fixture.
+ * @returns The validated snapshot.
+ * @throws If required fields or their values are invalid.
+ */
 export function parseSnapshot(value: unknown): Snapshot {
   const data = record(value);
   for (const key of [

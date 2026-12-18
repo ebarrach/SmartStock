@@ -7,6 +7,10 @@ import java.io.IOException
 
 /** HTTP is local-only. HTTPS keeps the standard platform trust and hostname checks. */
 class LocalHttpClientFactory : OkHttpClientFactory {
+  /**
+   * Builds the React Native network client with destination checks on HTTP requests.
+   * @return The standard client with checks on initial requests and redirects.
+   */
   override fun createNewNetworkModuleClient(): OkHttpClient =
     OkHttpClientProvider.createClientBuilder()
       .addInterceptor { chain ->
@@ -19,6 +23,12 @@ class LocalHttpClientFactory : OkHttpClientFactory {
         chain.proceed(chain.request())
       }.build()
 
+  /**
+   * Rejects cleartext requests outside the private IPv4 and loopback ranges.
+   * @param scheme Protocol of the request URL.
+   * @param host Host of the request URL as parsed by OkHttp.
+   * @throws IOException If HTTP is requested for an unsupported host.
+   */
   private fun checkLocalHttp(scheme: String, host: String) {
     if (scheme != "http") return
     val parts = host.split('.')
