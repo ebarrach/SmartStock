@@ -94,10 +94,15 @@ not constitute proof of physical integration.
 The project is divided into several components:
 
 - **Mobile Application:**
-  [code/mobile-app/](code/mobile-app/)
+  [code/Apk/](code/Apk/)
   React Native / TypeScript application used to access SmartStock information,
   medication inventory, alerts and cabinet status. A repository abstraction
   allows the same screens to use mock data or the HTTP API.
+
+- **Web Application:**
+  [code/WebApp/](code/WebApp/README.md)
+  Browser dashboard and DataMatrix scanner with the matching Node proxy and Scala/Akka API.
+  Run `.\code\WebApp\lancer-smartstock.ps1` from the repository root.
 
 - **SmartStock Agent:**
   [code/smartstock-agent/](code/smartstock-agent/)
@@ -199,7 +204,7 @@ The service also accepts temperature and humidity alert limits through
 
 The React Native application is located in:
 
-`code/mobile-app/`
+`code/Apk/`
 
 Requirements:
 
@@ -210,7 +215,7 @@ Requirements:
 From the mobile application directory:
 
 ```bash
-cd code/mobile-app
+cd code/Apk
 npm install
 npm start
 ```
@@ -223,10 +228,10 @@ builds the same shared React Native screens for the browser.
 In a second terminal, run `npm run android` with an Android SDK and a configured
 emulator or phone. iOS development requires macOS, Xcode and CocoaPods.
 
-Set `apiBaseUrl` in `code/mobile-app/app.json` to select the HTTP repository;
+Set `apiBaseUrl` in `code/Apk/app.json` to select the HTTP repository;
 `null` keeps explicitly simulated data. The API mode refreshes every five seconds
 and reports communication errors without silently falling back to mock data.
-See the [mobile README](code/mobile-app/README.md) for device networking and setup.
+See the [mobile README](code/Apk/README.md) for device networking and setup.
 
 ### API
 
@@ -277,7 +282,7 @@ python -m unittest discover -s code/gateway -v
 `code/tools/integration_smoke.py` exercises the HTTP/Scala-Akka pipeline
 against an explicitly simulated dataset.
 
-From `code/mobile-app/`:
+From `code/Apk/`:
 
 ```bash
 npm run format:check

@@ -3,11 +3,11 @@ const fs = require("fs");
 const path = require("path");
 const { createRequire } = require("module");
 const sharp = createRequire(
-  path.resolve(__dirname, "../mobile-app/package.json")
+  path.resolve(__dirname, "../Apk/package.json")
 )("sharp");
 const root = path.resolve(__dirname, "../..");
-const res = path.join(root, "code/mobile-app/android/app/src/main/res");
-const store = path.join(root, "code/mobile-app/store");
+const res = path.join(root, "code/Apk/android/app/src/main/res");
+const store = path.join(root, "code/Apk/store");
 const source = path.join(
   root,
   "method/design/2026-11-10 – Smart Stock Medical Cabinet - Logo1 Without BG.png"

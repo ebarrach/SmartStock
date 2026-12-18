@@ -50,7 +50,7 @@ persistante « données non actualisées » et empêche le chargement simulé. L
 vide affiche un message, jamais un stock inventé. L'état chargement est déclenché
 et terminé explicitement pour rendre la maquette inspectable sans réseau.
 
-La maquette interactive est `code/mobile-app/App.tsx` : titre, bandeau d'état,
+La maquette interactive est `code/Apk/App.tsx` : titre, bandeau d'état,
 navigation, contenu. Texte et boutons natifs, zone sûre et défilement sont utilisés.
 Les actions de simulation seront retirées au branchement des services réels.
 Les données sont en lecture seule ; aucun ajout/retrait réel n'est exposé ici.

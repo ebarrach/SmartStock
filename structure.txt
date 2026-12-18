@@ -150,7 +150,8 @@ SmartStock/
                 smartstock-agent.service
             test_calibration.py
             test_emitter.py
-        mobile-app/
+        Apk/
+        WebApp/
             .bundle/
                 config
             .eslintrc.js
@@ -238,7 +239,7 @@ SmartStock/
                                                     Java/
                                                         SmartStock/
                                                             code/
-                                                                mobile-app/
+                                                                Apk/
                                                                     android/
                                                                         app/
                                             OnLoad.cpp.o
@@ -352,7 +353,7 @@ SmartStock/
                                                     Java/
                                                         SmartStock/
                                                             code/
-                                                                mobile-app/
+                                                                Apk/
                                                                     android/
                                                                         app/
                                             OnLoad.cpp.o
@@ -524,7 +525,7 @@ SmartStock/
                                                     Java/
                                                         SmartStock/
                                                             code/
-                                                                mobile-app/
+                                                                Apk/
                                                                     android/
                                                                         app/
                                             OnLoad.cpp.o
@@ -652,7 +653,7 @@ SmartStock/
                                                     Java/
                                                         SmartStock/
                                                             code/
-                                                                mobile-app/
+                                                                Apk/
                                                                     android/
                                                                         app/
                                             OnLoad.cpp.o

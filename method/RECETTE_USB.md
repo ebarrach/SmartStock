@@ -35,6 +35,6 @@ Une série inconnue ne bascule pas sur la quantité du lot : choix explicite, re
 
 Après résultat confirmé, Stock/Historique sont actualisés. « Scanner à nouveau » crée une opération volontaire distincte. En résultat réseau incertain, réessayer la même opération : UUID/requête conservés localement, aucun double mouvement. En mode avec capteurs, le scan seul reste en attente d’un poids calibré avec opération/source/lot partagés. Aucun repli simulé en cas de panne.
 
-Pour la variante debug avec Metro8082 : `npm start -- --host 127.0.0.1 --max-workers 2`, redirection8082, puis `npm run android -- --no-packager --active-arch-only` depuis `code/mobile-app`. Pour l’APK autonome, aucun Metro. Ne jamais désinstaller pour contourner une différence de signature sans préserver les données.
+Pour la variante debug avec Metro8082 : `npm start -- --host 127.0.0.1 --max-workers 2`, redirection8082, puis `npm run android -- --no-packager --active-arch-only` depuis `code/Apk`. Pour l’APK autonome, aucun Metro. Ne jamais désinstaller pour contourner une différence de signature sans préserver les données.
 
 Arrêt : Ctrl+C dans le terminal concerné, retirer uniquement ses redirections avec `adb reverse --remove tcp:18119` (et8082/18129 si utilisées). Ne supprimer aucune donnée. Structure JSON, sauvegarde et retour arrière sans perte : [STOCKAGE_JSON.md](STOCKAGE_JSON.md).
