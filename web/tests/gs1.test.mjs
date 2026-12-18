@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {parseGS1,expiryDate,validateScan} from '../public/gs1.mjs';
+const expected={gtin:'03661540001407',serial:'SER456',lot:'LOT123',expiration:'2027-12-31'};
+for(const raw of ['(01)03661540001407(17)271231(10)LOT123(21)SER456',']d201036615400014071727123110LOT123\x1d21SER456','010366154000140721SER45610LOT12317271231'])test(`GS1 ${JSON.stringify(raw)}`,()=>assert.deepEqual(parseGS1(raw),{raw,...expected}));
+test('AI 17 day 00',()=>assert.equal(expiryDate('280200'),'2028-02-29'));
+test('invalid date',()=>assert.throws(()=>expiryDate('270230')));
+test('ambiguous legacy',()=>assert.throws(()=>parseGS1('010366154000140721AB10CD10EF17271231'),/ambigu/));
+test('missing AI',()=>assert.throws(()=>parseGS1('(01)03661540001407(17)271231')));
+test('manual validation',()=>assert.throws(()=>validateScan({raw:'a',...expected,expiration:'2027-02-31'})));
